@@ -15,7 +15,7 @@ void main(){
    mat2 m=rot(-.10472*floor(mod(t,60.))+6.283185*act);
    p.xy=m*(p.xy-h)+h; n.xy=m*n.xy;
  }else if(group==2.){
-   p.y+=act*abs(p.x)*.122;
+   p.y+=act*abs(p.x)*.07;
  }else if(group==3.){
    mat2 m=rot(sin(t*34.)*(act*.75+.034));
    p.xy=m*(p.xy-vec2(0.,2.1))+vec2(0.,2.1);n.xy=m*n.xy;
@@ -32,6 +32,11 @@ void main(){
    mat2 m=rot(-1.19+.043*sin(t*3.)+act*1.1);
    vec2 pivot=vec2(.843,-.058);
    p.yz=m*(p.yz-pivot)+pivot;n.yz=m*n.yz;
+ }else if(group==11.){
+   mat2 m=rot(2.27*act);
+   vec2 h=vec2(.645,1.18);
+   p.xy=m*(p.xy-h)+h;n.xy=m*n.xy;
+   p.z+=.15*act;
  }
  p.y*=1.+.017*sin(2.85*t)+.018*sin(act*6.283);
  p.y-=1.26;

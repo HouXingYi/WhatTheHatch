@@ -92,7 +92,7 @@ export function stage(canvas: HTMLCanvasElement) {
       const floating = m.id === "octo-umbrella";
       const hit = m.id === "croc-phone" ? Math.min(1, active * 2) : active;
       const lift = floating
-        ? 0.052 * Math.sin(3 * local) + 0.13 * hit
+        ? 0.04 * Math.sin(3 * local) + 0.065 * hit - 0.042
         : m.id === "clock-panda"
           ? 0.062 * Math.abs(Math.sin(local * 19)) * hit
           : 0;
@@ -111,7 +111,7 @@ export function stage(canvas: HTMLCanvasElement) {
         six ? Math.sin(local) * 0.75 : yaw,
         six ? 0.29 : pitch,
       );
-      const scale = m.id === "croc-phone" ? 0.584 : 0.618;
+      const scale = m.id === "croc-phone" ? 0.56 : floating ? 0.577 : 0.601;
       if (six)
         gl.uniform4f(
           frame,
