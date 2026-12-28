@@ -1,0 +1,142 @@
+<main id="combat">
+  <div id="matchTop">
+    <button data-a="exit">‹ 返回</button><b>云顶大乱斗</b>
+    <div id="bossMeter" hidden><span></span></div>
+    <button data-a="guide">技能图鉴</button
+    ><button data-a="help" aria-label="战斗规则">战斗规则</button>
+  </div>
+  <section class="arena">
+    <div class="scene">
+      <svg
+        class="sky"
+        viewBox="0 0 800 700"
+        xmlns="http://www.w3.org/2000/svg"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id="day" x2="0" y2="1">
+            <stop stop-color="#67c6ff" />
+            <stop offset=".52" stop-color="#c6f8ff" />
+            <stop offset="1" stop-color="#899df6" />
+          </linearGradient>
+          <g id="cloud" fill="currentColor">
+            <rect width="288" height="56" y="-15" rx="28" />
+            <circle cx="76" cy="-6" r="51" />
+            <circle cx="142" cy="-29" r="68" />
+            <circle cx="215" cy="-1" r="42" />
+          </g>
+          <g id="isle">
+            <path fill="#819ed6" d="M-86 0L-52 70L-22 78L4 101L51 61L87 0Z" />
+            <path fill="#7183c0" d="M8 11L4 101L51 61L87 0Z" />
+            <path fill="#a9cbe3" d="M-68 2L-32 27L-17 73Z" />
+            <ellipse cy="2" rx="94" ry="24" fill="#4bb6ae" />
+            <ellipse cy="-6" rx="91" ry="22" fill="#b9f099" />
+            <path
+              fill="#6cddfa"
+              d="M-40 -12Q-22 -12 -12 12V170L-45 116V20L-63 12Z"
+            />
+            <path
+              stroke="#dbfeff"
+              stroke-width="5"
+              d="M-35 29V86 M-22 58V121"
+            />
+            <path stroke="#5da3b6" stroke-width="6" d="M-44 -18V-127" />
+            <path fill="#ff6985" d="M-46 -129L-106 -112L-46 -94Z" />
+            <path fill="#fff5c6" d="M-54 -118L-70 -112L-54 -107Z" />
+            <path fill="#fff4d6" d="M-16 -10L-5 -80H34L45 -10Z" />
+            <path fill="#ff8669" d="M-21 -75L13 -111L49 -75Z" />
+            <rect fill="#668bc5" x="8" y="-38" width="13" height="26" rx="6" />
+            <g
+              transform="translate(13 -72) rotate(28)"
+              fill="#ffffff"
+              stroke="#77b4d5"
+              stroke-width="2"
+            >
+              <path
+                d="M0 0L-18 -62L0 -69Z M0 0L18 62L0 69Z M0 0L62 -18L69 0Z M0 0L-62 18L-69 0Z"
+              />
+              <circle r="9" fill="#ffc65f" />
+            </g>
+            <g fill="#57c5a7">
+              <circle cx="58" cy="-27" r="25" />
+              <circle cx="-65" cy="-28" r="22" />
+              <circle cx="36" cy="-13" r="16" />
+            </g>
+            <g fill="#9be37f">
+              <circle cx="50" cy="-36" r="19" />
+              <circle cx="-74" cy="-35" r="15" />
+            </g>
+          </g>
+        </defs>
+        <rect width="800" height="700" fill="url(#day)" />
+        <g color="#d4f5ff" opacity=".84">
+          <use href="#cloud" x="-72" y="168" />
+          <use href="#cloud" x="184" y="217" />
+          <use href="#cloud" x="373" y="181" />
+          <use href="#cloud" x="618" y="139" />
+        </g>
+        <use href="#isle" transform="translate(59 251) scale(.91)" />
+        <use href="#isle" transform="translate(742 189) scale(-.74 .74)" />
+        <g color="#ffffff">
+          <use href="#cloud" x="-99" y="385" />
+          <use href="#cloud" x="610" y="336" />
+          <use href="#cloud" x="381" y="328" />
+          <use href="#cloud" x="169" y="313" />
+        </g>
+        <g color="#d8efff">
+          <use href="#cloud" x="-142" y="546" />
+          <use href="#cloud" x="655" y="544" />
+          <use href="#cloud" x="569" y="621" />
+          <use href="#cloud" x="-30" y="640" />
+        </g>
+        <g color="#fff">
+          <use href="#cloud" x="-90" y="672" />
+          <use href="#cloud" x="644" y="665" />
+        </g>
+        <path
+          stroke="#ffeeb2"
+          fill="none"
+          stroke-width="3"
+          d="M-4 10Q137 115 285 44 M800 8Q655 115 515 44"
+        />
+        <g id="flags"></g>
+      </svg>
+      <canvas id="field" width="1120" height="980"></canvas
+      ><canvas id="fx" width="1120" height="980"></canvas>
+      <div id="score">
+        <span>我方 <b id="our">3</b></span
+        ><strong id="timer">VS</strong><span><b id="opp">3</b> 对手</span>
+      </div>
+      <div id="cyanCast" class="callout" hidden></div>
+      <div id="redCast" class="callout" hidden></div>
+      <button id="cue" aria-live="polite" hidden disabled></button
+      ><button id="actionPad" hidden>
+        <span class="padTitle"
+          ><span id="badge"></span
+          ><span class="order"
+            ><small id="actionName"></small><b id="actionLine"></b></span
+          ><span class="readout"
+            ><b id="reading"></b><small id="seconds"></small></span></span
+        ><span id="meter"
+          ><span id="track"></span><i id="pin"></i
+          ><span id="marks"></span></span
+        ><span class="rail"><i id="countdown"></i></span>
+      </button>
+      <div id="grade" hidden></div>
+      <div id="word"></div>
+      <div id="hint"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div id="ranks"></div>
+    <div class="row">
+      <h2 id="heading">出战小队</h2>
+      <button data-a="change"></button>
+    </div>
+    <div id="slots"></div>
+    <button data-a="go" class="primary"></button>
+  </section>
+  <section id="switches" aria-label="战斗演出"></section>
+</main>
+<dialog id="sheet"></dialog>
+<div id="bubble" hidden></div>
