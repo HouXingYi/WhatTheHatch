@@ -1,0 +1,615 @@
+{
+  "date": "2026-12-29",
+  "environment": "Windows Chrome, offline, simulated touch",
+  "packages": {
+    "browser": {
+      "sha256": "c0c29f910cc0638e1c501cb556f9398604708a82c8a983f199534d4578c8a8b9",
+      "bytes": 6352557,
+      "entries": 394,
+      "expanded": 6552750
+    },
+    "gallery": {
+      "sha256": "2bee3cf315cade3ae4acdfe43365cd819d66854c38d28ccd342fcae3c66139be",
+      "bytes": 6353020,
+      "entries": 394,
+      "expanded": 6553893
+    },
+    "minitool": {
+      "sha256": "67fd57a4c2d4bafc69a136c68079077b10f5115feb988f9e04188e849b9ce099",
+      "bytes": 6352738,
+      "entries": 394,
+      "expanded": 6553200
+    }
+  },
+  "geometry": [
+    {
+      "low": false,
+      "records": 400,
+      "p95BuildAndCheckMs": 27.2,
+      "maxVertices": 44421,
+      "maxTriangles": 73784
+    },
+    {
+      "low": true,
+      "records": 400,
+      "p95BuildAndCheckMs": 10.6,
+      "maxVertices": 12720,
+      "maxTriangles": 19576
+    }
+  ],
+  "browserMs": {
+    "startup": 573.8000000715256,
+    "reveal": 2964.8000000715256
+  },
+  "combat": [
+    "Combat lobby, intro, unit inspection, pause, cast, preview on desktop and mobile passed.",
+    "Loaded all 80 battle models, no WebGL errors",
+    "Triggered real-time QTE and cast for all 18 mechanisms.",
+    "One full match and replay, paid once. Seconds 21.9",
+    "{",
+    "  renderIntervals: 6209,",
+    "  p95Ms: 16.8,",
+    "  over50: 4,",
+    "  inputs: 15,",
+    "  pressToRafP95Ms: 60.1",
+    "}"
+  ],
+  "lifecycle": [
+    {
+      "i": 0,
+      "usedSize": 3038864,
+      "embedderHeapUsedSize": 2042736,
+      "nodes": 719,
+      "jsEventListeners": 42
+    },
+    {
+      "i": 5,
+      "usedSize": 3773700,
+      "embedderHeapUsedSize": 2502920,
+      "nodes": 741,
+      "jsEventListeners": 42
+    },
+    {
+      "i": 10,
+      "usedSize": 4026860,
+      "embedderHeapUsedSize": 2478688,
+      "nodes": 741,
+      "jsEventListeners": 42
+    },
+    {
+      "i": 15,
+      "usedSize": 4169360,
+      "embedderHeapUsedSize": 2678336,
+      "nodes": 741,
+      "jsEventListeners": 42
+    },
+    {
+      "i": 20,
+      "usedSize": 4223536,
+      "embedderHeapUsedSize": 2701416,
+      "nodes": 741,
+      "jsEventListeners": 42
+    },
+    {
+      "i": 25,
+      "usedSize": 4300892,
+      "embedderHeapUsedSize": 2924016,
+      "nodes": 741,
+      "jsEventListeners": 42
+    },
+    {
+      "i": 30,
+      "usedSize": 4391124,
+      "embedderHeapUsedSize": 2988448,
+      "nodes": 741,
+      "jsEventListeners": 42
+    }
+  ],
+  "journey": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "eggs": [
+      {
+        "name": "翻盖鳄",
+        "ingredients": [
+          "鳄鱼 ⌄",
+          "手机 ⌄"
+        ],
+        "stars": 5,
+        "after": {
+          "eggs": 2,
+          "shards": 0
+        },
+        "seconds": 1.1
+      },
+      {
+        "name": "八腕晴雨伞",
+        "ingredients": [
+          "章鱼 ⌄",
+          "雨伞 ⌄"
+        ],
+        "stars": 3,
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "seconds": 2.4
+      },
+      {
+        "name": "赖五分",
+        "ingredients": [
+          "熊猫 ⌄",
+          "闹钟 ⌄"
+        ],
+        "stars": 2,
+        "after": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "seconds": 3.7
+      },
+      {
+        "name": "薄荷浮冰",
+        "ingredients": [
+          "蓝鲸 ⌄",
+          "冰淇淋 ⌄"
+        ],
+        "stars": 1,
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "seconds": 25.8
+      },
+      {
+        "name": "线团克星",
+        "ingredients": [
+          "章鱼 ⌄",
+          "橘猫 ⌄"
+        ],
+        "stars": 5,
+        "after": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "seconds": 26
+      },
+      {
+        "name": "雷脊龙",
+        "ingredients": [
+          "霸王龙 ⌄",
+          "闪电 ⌄"
+        ],
+        "stars": 2,
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "seconds": 52.3
+      },
+      {
+        "name": "萝卜房东",
+        "ingredients": [
+          "寄居蟹 ⌄",
+          "兔子 ⌄"
+        ],
+        "stars": 1,
+        "after": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "seconds": 52.5
+      },
+      {
+        "name": "踩奶雨",
+        "ingredients": [
+          "橘猫 ⌄",
+          "云朵 ⌄"
+        ],
+        "stars": 2,
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "seconds": 80.8
+      },
+      {
+        "name": "断竹手",
+        "ingredients": [
+          "鳄鱼 ⌄",
+          "熊猫 ⌄"
+        ],
+        "stars": 3,
+        "after": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "seconds": 81
+      },
+      {
+        "name": "乌云喷泉",
+        "ingredients": [
+          "章鱼 ⌄",
+          "蓝鲸 ⌄"
+        ],
+        "stars": 1,
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "seconds": 111.6
+      },
+      {
+        "name": "折屏租客",
+        "ingredients": [
+          "寄居蟹 ⌄",
+          "手机 ⌄"
+        ],
+        "stars": 1,
+        "after": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "seconds": 111.8
+      },
+      {
+        "name": "对开耳",
+        "ingredients": [
+          "兔子 ⌄",
+          "雨伞 ⌄"
+        ],
+        "stars": 1,
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "seconds": 148.7
+      }
+    ],
+    "battles": [
+      {
+        "id": 1,
+        "boss": false,
+        "arena": "海岛切磋",
+        "before": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "actions": [
+          {
+            "prompt": "拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美\n13 ms · 威力 150%"
+          },
+          {
+            "prompt": "再睡五分 · 2 只聚在一起\n连点 12 下满档\n点我发动",
+            "grade": "完美 ×2\n12/12 连点 · 威力 150%"
+          },
+          {
+            "prompt": "收伞救援 · 大招将至\n两圈重合时点\n点我发动",
+            "grade": "完美 ×3\n早 78 ms · 威力 150%"
+          }
+        ],
+        "start": 5.9,
+        "lineup": [
+          "翻盖鳄",
+          "八腕晴雨伞",
+          "赖五分"
+        ],
+        "point": {
+          "x": 195,
+          "y": 233.125
+        },
+        "result": "海岛切磋　/　战报\n调查成功！\n\n回收 2 颗蛋",
+        "stats": "10.0 秒\n3 淘汰\n3 完美",
+        "after": {
+          "eggs": 2,
+          "shards": 0
+        },
+        "won": true,
+        "end": 25.5,
+        "perfect": 3
+      },
+      {
+        "id": 2,
+        "boss": false,
+        "arena": "海岛切磋",
+        "before": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "actions": [
+          {
+            "prompt": "拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美\n18 ms · 威力 150%"
+          },
+          {
+            "prompt": "再睡五分 · 2 只聚在一起\n连点 12 下满档\n点我发动",
+            "grade": "完美 ×2\n12/12 连点 · 威力 150%"
+          },
+          {
+            "prompt": "收伞救援 · 大招将至\n两圈重合时点\n点我发动",
+            "grade": "完美 ×3\n早 90 ms · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美 ×4\n7 ms · 威力 150%"
+          }
+        ],
+        "start": 26.1,
+        "lineup": [
+          "翻盖鳄",
+          "八腕晴雨伞",
+          "赖五分"
+        ],
+        "point": {
+          "x": 195,
+          "y": 233.125
+        },
+        "result": "海岛切磋　/　战报\n调查成功！\n\n回收 2 颗蛋",
+        "stats": "14.6 秒\n3 淘汰\n4 完美",
+        "after": {
+          "eggs": 2,
+          "shards": 0
+        },
+        "won": true,
+        "end": 51.9,
+        "perfect": 4
+      },
+      {
+        "id": 3,
+        "boss": false,
+        "arena": "海岛切磋",
+        "before": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "actions": [
+          {
+            "prompt": "拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美\n13 ms · 威力 150%"
+          },
+          {
+            "prompt": "再睡五分 · 2 只聚在一起\n连点 12 下满档\n点我发动",
+            "grade": "完美 ×2\n12/12 连点 · 威力 150%"
+          },
+          {
+            "prompt": "收伞救援 · 大招将至\n两圈重合时点\n点我发动",
+            "grade": "完美 ×3\n早 91 ms · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 拒接来电 · 锁定最近的\n变绿后点一下\n点我发动",
+            "grade": "完美 ×4\n11 ms · 威力 150%"
+          }
+        ],
+        "start": 52.6,
+        "lineup": [
+          "翻盖鳄",
+          "八腕晴雨伞",
+          "赖五分"
+        ],
+        "point": {
+          "x": 195,
+          "y": 233.125
+        },
+        "result": "海岛切磋　/　战报\n调查成功！\n\n回收 2 颗蛋",
+        "stats": "17.2 秒\n3 淘汰\n4 完美",
+        "after": {
+          "eggs": 2,
+          "shards": 0
+        },
+        "won": true,
+        "end": 80.5,
+        "perfect": 4
+      },
+      {
+        "id": 4,
+        "boss": false,
+        "arena": "海岛切磋",
+        "before": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "actions": [
+          {
+            "prompt": "拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美\n14 ms · 威力 150%"
+          },
+          {
+            "prompt": "收伞救援 · 大招将至\n两圈重合时点\n点我发动",
+            "grade": "完美 ×2\n早 85 ms · 威力 150%"
+          },
+          {
+            "prompt": "再睡五分 · 3 只聚在一起\n连点 12 下满档\n点我发动",
+            "grade": "完美 ×3\n12/12 连点 · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美 ×4\n9 ms · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 收伞救援 · 保护全队\n两圈重合时点\n点我发动",
+            "grade": "完美 ×5\n早 67 ms · 威力 150%"
+          }
+        ],
+        "start": 81,
+        "lineup": [
+          "翻盖鳄",
+          "八腕晴雨伞",
+          "赖五分"
+        ],
+        "point": {
+          "x": 195,
+          "y": 233.125
+        },
+        "result": "海岛切磋　/　战报\n调查成功！\n\n回收 2 颗蛋",
+        "stats": "16.9 秒\n3 淘汰\n5 完美",
+        "after": {
+          "eggs": 2,
+          "shards": 0
+        },
+        "won": true,
+        "end": 111.3,
+        "perfect": 5
+      },
+      {
+        "id": 5,
+        "boss": false,
+        "arena": "海岛切磋",
+        "before": {
+          "eggs": 0,
+          "shards": 0
+        },
+        "actions": [
+          {
+            "prompt": "拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美\n17 ms · 威力 150%"
+          },
+          {
+            "prompt": "收伞救援 · 大招将至\n两圈重合时点\n点我发动",
+            "grade": "完美 ×2\n早 83 ms · 威力 150%"
+          },
+          {
+            "prompt": "再睡五分 · 2 只聚在一起\n连点 12 下满档\n点我发动",
+            "grade": "完美 ×3\n12/12 连点 · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美 ×4\n8 ms · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 收伞救援 · 保护全队\n两圈重合时点\n点我发动",
+            "grade": "完美 ×5\n早 65 ms · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 再睡五分 · 范围内 1 只\n连点 14 下满档\n点我发动",
+            "grade": "完美 ×6\n14/14 连点 · 威力 150%"
+          }
+        ],
+        "start": 111.9,
+        "lineup": [
+          "翻盖鳄",
+          "八腕晴雨伞",
+          "赖五分"
+        ],
+        "point": {
+          "x": 195,
+          "y": 233.125
+        },
+        "result": "海岛切磋　/　战报\n调查成功！\n\n回收 2 颗蛋",
+        "stats": "21.4 秒\n3 淘汰\n6 完美",
+        "after": {
+          "eggs": 2,
+          "shards": 0
+        },
+        "won": true,
+        "end": 148.4,
+        "perfect": 6
+      },
+      {
+        "id": 6,
+        "boss": true,
+        "arena": "熔冠火山",
+        "before": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "actions": [
+          {
+            "prompt": "拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美\n18 ms · 威力 150%"
+          },
+          {
+            "prompt": "收伞救援 · 大招将至\n两圈重合时点\n点我发动",
+            "grade": "完美 ×2\n早 86 ms · 威力 150%"
+          },
+          {
+            "prompt": "再睡五分 · 范围内 1 只\n连点 12 下满档\n点我发动",
+            "grade": "完美 ×3\n12/12 连点 · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 拒接来电 · 近身控制\n变绿后点一下\n点我发动",
+            "grade": "完美 ×4\n9 ms · 威力 150%"
+          },
+          {
+            "prompt": "进阶 · 收伞救援 · 保护全队\n两圈重合时点\n点我发动",
+            "grade": "完美 ×5\n早 71 ms · 威力 150%"
+          }
+        ],
+        "start": 150,
+        "lineup": [
+          "翻盖鳄",
+          "八腕晴雨伞",
+          "赖五分"
+        ],
+        "point": {
+          "x": 195,
+          "y": 233.125
+        },
+        "result": "熔冠火山　/　战报\n调查成功！\n\n熔冠暴君 加入研究所！",
+        "stats": "18.3 秒\n1 淘汰\n5 完美",
+        "after": {
+          "eggs": 1,
+          "shards": 0
+        },
+        "won": true,
+        "end": 181.7,
+        "perfect": 5
+      }
+    ],
+    "errors": [],
+    "screens": [
+      "start",
+      "egg-1",
+      "egg-2",
+      "egg-3",
+      "first-team",
+      "locked",
+      "map-1",
+      "lobby-1",
+      "cast-1",
+      "report-1",
+      "report-2",
+      "report-3",
+      "report-4",
+      "report-5",
+      "egg-12",
+      "unlocked",
+      "map-6",
+      "lobby-6",
+      "cast-6",
+      "report-6",
+      "recruited",
+      "restored",
+      "album",
+      "guardian"
+    ],
+    "recruited": {
+      "squad": [
+        "croc-phone",
+        "octo-umbrella",
+        "caldera"
+      ],
+      "stock": {
+        "eggs": 1,
+        "shards": 0
+      },
+      "label": "第 7 次调查　/　12 种发现\n海岛研究所\n\n再发现 15 种，探索潮汐湾"
+    },
+    "restored": {
+      "squad": [
+        "croc-phone",
+        "octo-umbrella",
+        "caldera"
+      ],
+      "stock": {
+        "eggs": 1,
+        "shards": 0
+      },
+      "label": "第 7 次调查　/　12 种发现\n海岛研究所\n\n再发现 15 种，探索潮汐湾"
+    },
+    "passed": true,
+    "seconds": 183.7
+  }
+}
