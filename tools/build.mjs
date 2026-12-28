@@ -51,3 +51,21 @@ for (const path of Object.keys(review))
   assert(review[path].equals(checked[path]));
 writeFileSync("dist/WhatTheHatch-P1-review.zip", reviewZip);
 console.log({ reviewZip: reviewZip.length });
+writeFileSync("p2/app.js", compile("game"));
+const slice = {};
+for (const path of [
+  "index.html",
+  "app.js",
+  "game.css",
+  "art/5.png",
+  "art/lab.png",
+  "art/caldera.png",
+  "art/eclipse.png",
+]) {
+  slice[path] = readFileSync("p2/" + path);
+}
+const delivery = zip(slice);
+const restored = unzipSync(delivery);
+for (const file in slice) assert(slice[file].equals(restored[file]));
+writeFileSync("dist/WhatTheHatch-P2.zip", delivery);
+console.log({ sliceZip: delivery.length });

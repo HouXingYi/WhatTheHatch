@@ -1,16 +1,4 @@
-export const vertex = `
-attribute vec3 position,normal,paint;
-attribute vec2 tags;
-uniform vec4 clockPose,frame;
-uniform mediump float outline;
-varying vec3 N,C;
-varying float finish;
-mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-void main(){
- vec3 p=position,n=normal;
- float t=clockPose.x,act=clockPose.y,yaw=clockPose.z,pitch=clockPose.w;
- float group=tags.y;
- if(group==1.){
+export const motion = ` if(group==1.){
    vec2 h=vec2(0.,.716);
    mat2 m=rot(-.10472*floor(mod(t,60.))+6.283185*act);
    p.xy=m*(p.xy-h)+h; n.xy=m*n.xy;
@@ -38,7 +26,20 @@ void main(){
    p.xy=m*(p.xy-h)+h;n.xy=m*n.xy;
    p.z+=.15*act;
  }
- p.y*=1.+.017*sin(2.85*t)+.018*sin(act*6.283);
+`;
+export const vertex = `
+attribute vec3 position,normal,paint;
+attribute vec2 tags;
+uniform vec4 clockPose,frame;
+uniform mediump float outline;
+varying vec3 N,C;
+varying float finish;
+mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+void main(){
+ vec3 p=position,n=normal;
+ float t=clockPose.x,act=clockPose.y,yaw=clockPose.z,pitch=clockPose.w;
+ float group=tags.y;
+${motion} p.y*=1.+.017*sin(2.85*t)+.018*sin(act*6.283);
  p.y-=1.26;
  mat2 ry=rot(-yaw),rx=rot(pitch),rz=rot(frame.z);
  p.xz=ry*p.xz;n.xz=ry*n.xz;

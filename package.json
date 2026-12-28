@@ -11,10 +11,11 @@
     "typescript": "5.9.3"
   },
   "scripts": {
-    "check": "tsc && prettier --check src tools review/index.html review/review.css && node tools/check.mjs",
-    "format": "prettier --write src tools review/index.html review/review.css",
+    "check": "tsc && prettier --check src tools review/index.html review/review.css p2/index.html p2/game.css && node tools/check.mjs && node tools/slice.mjs",
+    "format": "prettier --write src tools review/index.html review/review.css p2/index.html p2/game.css",
     "build": "node tools/build.mjs",
-    "test": "npm run check && npm run build && node tools/qa.mjs",
-    "bench": "node tools/bench.mjs"
+    "test": "npm run check && npm run build && node tools/qa.mjs && node tools/qa-slice.mjs",
+    "bench": "node tools/bench.mjs",
+    "bench:p2": "node tools/perf-slice.mjs"
   }
 }
