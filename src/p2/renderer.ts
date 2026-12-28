@@ -12,7 +12,13 @@ export function geometry(id: string, star = 1, low = false) {
   else return bake(id, star, low);
   return g.finish();
 }
-export function renderer(canvas: HTMLCanvasElement) {
+export function renderer(
+  canvas: HTMLCanvasElement,
+  make = geometry,
+  vertexSource = vertex,
+  isGiant: (id: string) => boolean = (id: string) =>
+    id === "caldera" || id === "eclipse",
+) {
   const context = canvas.getContext("webgl", {
     antialias: true,
     alpha: true,
@@ -23,7 +29,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   const gl = context;
   const program = gl.createProgram()!;
   for (const [type, src] of [
-    [gl.VERTEX_SHADER, vertex],
+    [gl.VERTEX_SHADER, vertexSource],
     [gl.FRAGMENT_SHADER, fragment],
   ] as const) {
     const shader = gl.createShader(type)!;
@@ -58,7 +64,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   };
   function load(id: string, star: number, low: boolean) {
     const start = performance.now();
-    const { vertices, indices } = geometry(id, star, low);
+    const { vertices, indices } = make(id, star, low);
     const v = upload(gl.ARRAY_BUFFER, vertices),
       i = upload(gl.ELEMENT_ARRAY_BUFFER, indices);
     return {
@@ -107,7 +113,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     }
     cache.delete(key);
     cache.set(key, m);
-    const boss = id === "caldera" || id === "eclipse";
+    const boss = isGiant(id);
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -124,7 +130,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       (2 * size) / w,
       (2 * size) / h,
     );
-    gl.uniform1f(kind, id === "caldera" ? 1 : 0);
+    gl.uniform1f(kind, id === "caldera" ? 1 : id === "eclipse" ? 0 : 2);
     gl.uniform1f(elapsed, t);
     gl.uniform1f(center, boss ? 2 : 1.26);
     gl.uniform1f(powerUp, skill);

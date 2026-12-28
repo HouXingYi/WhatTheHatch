@@ -1,18 +1,5 @@
 import { motion } from "../model/shaders";
-export const vertex = `
-attribute vec3 position,normal,paint;
-attribute vec2 tags;
-uniform vec4 clockPose,frame;
-uniform mediump float outline,powerUp;
-uniform float center,kind;
-varying vec3 N,C,P;
-varying float finish;
-mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-void main(){
- vec3 p=position,n=normal;
- float t=clockPose.x,act=clockPose.y,yaw=clockPose.z,pitch=clockPose.w;
- float group=tags.y;
- ${motion}
+export const baseMotion = ` ${motion}
  float breathe=sin(2.57*t);
  if(kind==0.&&group==12.)p=vec3(0.,2.62,1.58)+(p-vec3(0.,2.62,1.58))*vec3(1.102,1.112,1.08);
  if(kind==1.&&(group==12.||group==13.)){
@@ -47,6 +34,21 @@ void main(){
    else{p.y+=.066*sin(t*3.+p.x*5.)+.277*powerUp;p.x*=1.+.092*sin(t*3.)+.42*powerUp;}
  }
  p.y*=1.+.013*breathe+.039*powerUp;
+`;
+export const animateVertex = (animation: string) => `
+attribute vec3 position,normal,paint;
+attribute vec2 tags;
+uniform vec4 clockPose,frame;
+uniform mediump float outline,powerUp;
+uniform float center,kind;
+varying vec3 N,C,P;
+varying float finish;
+mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+void main(){
+ vec3 p=position,n=normal;
+ float t=clockPose.x,act=clockPose.y,yaw=clockPose.z,pitch=clockPose.w;
+ float group=tags.y;
+ ${animation}
  p.y-=center;
  if(group==19.||group==20.){
    float dir=group==19.?1.:-1.;
@@ -68,6 +70,7 @@ void main(){
  N=n;C=paint;finish=tags.x;P=position;
 }
 `;
+export const vertex = animateVertex(baseMotion);
 export const fragment = `
 precision highp float;
 varying vec3 N,C,P;
