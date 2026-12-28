@@ -6,11 +6,31 @@
 
 ## 正式开发
 
-开发分支为 `dev`。第 19 版留作玩法与表现对照，正式版可重构或重写。开始开发前先看[玩法与决策记录](docs/decisions.md)、[世界观提案](docs/world.md)和[工程约定与验收门槛](docs/engineering.md)。
+私有仓库，开发分支为 `dev`。当前停在 P1 美术与配方审核，等待再次授权。以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。世界观采用造物机事故，第四颗蛋为历史提案。
 
-## 当前进度
+## P0 和 P1 送审
 
-第 19 版已完成第一阶段试玩，融合、收集、战斗赢蛋和神兽挑战的循环得到认可。具体数值、交互细节、正式版内容规模及平台适配仍需讨论。仓库保留试玩时的原始画面、标题与参数。
+直接打开 [review/index.html](review/index.html)。动态样片支持转面、触碰和切换星级。配方盲审及神兽先看图再揭晓，审核记录可导出。全程离线。评分与正式游戏进度分开。
+
+- [P1 审核重点、产品和制作方案](docs/p1.md) · [候选配方与神兽全表，含剧透](docs/catalog.md)
+- [P0 官方依据、实测、限制与规模测算](docs/p0.md) · [测试证据](docs/evidence)
+- [美术提示词与画板](review/art/prompts.md) · [已确认决策](docs/decisions.md)
+
+复现环境为 Node 20.18.1、npm 10.8.2 和 Chrome。可设置 CHROME_PATH 指定 Chrome。开发依赖 TypeScript 负责严格类型和静态检查、Prettier 负责格式、esbuild 编译为经典脚本、fflate 构建和校验 ZIP、Playwright Core 驱动本地回归。工具均不随运行包分发。
+
+```sh
+npm ci
+npm test
+npm run bench -- --round
+```
+
+`npm test` 执行类型、格式、配方覆盖与经济模拟，重建评审脚本和两个 ZIP，再跑隔离浏览器触屏回归。`npm run bench` 采样首孵、模型和六只同屏，附加 --round 再打一次完整的实时样片普通战。临时记录在 test-results，留档样本见 docs/evidence。编辑 src 后可单独运行 `npm run format` 与 `npm run build`。
+
+构建输出 dist/WhatTheHatch-P1-review.zip 供浏览器解压审稿。dist/probe.zip 仅是小工具能力验证包，未在创服或手机通过验收。两者用途不同。
+
+## 历史参考
+
+第 19 版的融合、收集、战斗赢蛋和神兽挑战循环得到认可。仓库保留试玩时的原始画面、标题与参数。
 
 - [项目设计与第一阶段验收](docs/未发现物种研究所-项目设计与第一阶段验收19.md) 区分确认项、试行参数和待定项。
 - [核心创作思想](docs/未发现物种研究所-核心思想.md) 记录融合创意与视觉判断原则。文中提及的早期评审和实验保存在原工作区。
