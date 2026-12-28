@@ -1,0 +1,10 @@
+const fs=require('fs')
+process.chdir(__dirname)
+const read=f=>fs.readFileSync(f,'utf8')
+const js=['mesh','models','fight','render','effects','director','chance','ranks','cues','progress','art','ui','home'].map(k=>read(k+'.js')).join('\n')
+const css=read('style.css')+'\n'+read('lab.css')+'\n.demoText{grid-column:1/-1;grid-row:1/-1;align-self:center}.demoText p{margin:12px 0}.pool+.primary,.result+.primary{margin-top:17px}'
+const html=read('shell.html')
+new Function(js)
+fs.mkdirSync('web',{recursive:true})
+fs.writeFileSync('web/app.js',js);fs.writeFileSync('web/style.css',css);fs.writeFileSync('web/index.html',html)
+fs.writeFileSync('index.html',html.replace('<script src="app.js"></script>',()=>'<script>'+js+'</script>').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>'))
