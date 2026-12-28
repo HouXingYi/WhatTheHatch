@@ -6,7 +6,11 @@
 
 ## 正式开发
 
-私有仓库，开发分支为 `dev`。当前停在 P1 美术与配方审核，等待再次授权。以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。世界观采用造物机事故，第四颗蛋为历史提案。
+私有仓库，开发分支为 `dev`。当前停在 P2 试玩和神兽专项审核。批量生产仍需再次授权。以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。世界观采用造物机事故，第四颗蛋为历史提案。
+
+## P2 可玩切片
+
+直接打开 [p2/index.html](p2/index.html)。左上角「神兽鉴赏」可直接转面、互动、播放登场与技能，并排查看原画。主流程可从三颗蛋玩到收服两只神兽。详见 [P2 送审、实机截图和测试边界](docs/p2.md)。独立存档与 P1 评分互不影响。
 
 ## P0 和 P1 送审
 
@@ -22,11 +26,12 @@
 npm ci
 npm test
 npm run bench -- --round
+npm run bench:p2
 ```
 
-`npm test` 执行类型、格式、配方覆盖与经济模拟，重建评审脚本和两个 ZIP，再跑隔离浏览器触屏回归。`npm run bench` 采样首孵、模型和六只同屏，附加 --round 再打一次完整的实时样片普通战。临时记录在 test-results，留档样本见 docs/evidence。编辑 src 后可单独运行 `npm run format` 与 `npm run build`。
+`npm test` 执行类型、格式、配方覆盖、经济模拟及切片规则测试，重建脚本与三个 ZIP，再跑隔离浏览器触屏回归。`npm run bench:p2` 采样神兽鉴赏页并导出对照截图。`npm run bench` 采样 P1 首孵、模型和六只同屏，附加 --round 再打一次完整的实时样片普通战。临时记录在 test-results，留档样本见 docs/evidence。编辑 src 后可单独运行 `npm run format` 与 `npm run build`。
 
-构建输出 dist/WhatTheHatch-P1-review.zip 供浏览器解压审稿。dist/probe.zip 仅是小工具能力验证包，未在创服或手机通过验收。两者用途不同。
+构建输出 dist/WhatTheHatch-P2.zip 和 dist/WhatTheHatch-P1-review.zip 供浏览器解压试玩和审稿。dist/probe.zip 仅是小工具能力验证包，未在创服或手机通过验收。
 
 ## 历史参考
 
