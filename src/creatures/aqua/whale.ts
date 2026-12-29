@@ -585,7 +585,7 @@ export function whale(a: Studio) {
   const { slot, skin } = a;
   const y =
     slot === 63 ? 1.34 : slot === 64 ? 0.831 : slot === 14 ? 0.841 : 0.873;
-  if (slot === 63) legs(a);
+  if (slot === 63) a.group(41, () => legs(a));
   blubber(a, y);
   decorations(a, y);
   a.group(23, () => fins(a, y));

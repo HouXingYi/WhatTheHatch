@@ -13,7 +13,7 @@ attribute vec3 position,normal,paint;
 attribute vec2 tags;
 varying vec3 N,C,P;
 varying float finish;
-uniform vec4 origin,pose,view;
+uniform vec4 origin,pose,view; uniform float ringDepth,cameraFit;
 uniform mediump float outline,powerUp,kind;
 uniform float elapsed;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -23,6 +23,8 @@ void main(){
   float yaw=pose.x,pitch=view.x;
   if(kind>=0.){
    ${motion}
+      if(group==41.){vec2 joint=vec2(1.12,.05-.29*sign(p.x));mat2 r=rot(sign(p.x)*.69*act*sin(17.*t));p.yz=joint+r*(p.yz-joint);n.yz=r*n.yz;}
+      if(group==42.){p.y=1.48+(p.y-1.48)*(1.-.68*act);p.z-=.4*act;}
   }
   p+=n*outline;
   p.y=p.y*pose.y-pose.w;
@@ -36,6 +38,8 @@ void main(){
    p.yz=up*(p.yz-pivot)+pivot+vec2(.08,-.15);n.yz=up*n.yz;
   }
   p=p*origin.w+origin.xyz;
+            if(kind<0. && powerUp<-.5) p.z*=ringDepth;
+            if(kind<0. && powerUp>100.)p.xz*=min(1.,powerUp/max(1.,length(vec2(p.x,p.z/ringDepth))));
   p.yz=rx*p.yz;n.yz=rx*n.yz;
   if(group==18.){
     vec3 eclipse=origin.xyz;
@@ -46,7 +50,7 @@ void main(){
     n=normal;
   }
   gl_Position=vec4((p.xy+view.zw)*vec2(.0025,view.y),-p.z*.00093+outline*origin.w*.00138,1.);
-  N=n; C=paint; P=position; finish=tags.x;
+  gl_Position.xy*=cameraFit; N=n; C=paint; P=position; finish=tags.x;
 }`;
 const battleFragment =
   fragment.replace("void main()", "void surface()") +
@@ -55,7 +59,21 @@ uniform vec4 custom;
 uniform float spot;
 uniform mediump float kind;
 void main(){
-  if(kind<0.)gl_FragColor=vec4(finish>6.5?custom.rgb:C,1.);
+  if(kind<0.){
+    vec3 paint=finish>6.5?custom.rgb:C;
+    // Colour the inlaid floor only. Keep the warning rope and side wall intact.
+    if(kind< -1.5 && P.y>-.001){
+      float r=length(P.xz);
+      if(r<.936){
+        float light=.26-.29*r-.04*P.z;
+        float line=smoothstep(.89,.93,C.g);
+        float rim=1.-smoothstep(.001,.007,abs(r-.877));
+        vec3 floorColor=mix(custom.rgb,vec3(1.,.99,.94),light);
+        paint=mix(floorColor,vec3(1.,.97,.84),.54*line+.24*rim);
+      }
+    }
+    gl_FragColor=vec4(paint,1.);
+  }
   else{
     surface();
     if(outline>0.&&spot>.04)gl_FragColor.rgb=mix(vec3(.22,.1,.19),custom.rgb,spot);
@@ -75,7 +93,7 @@ type BufferInfo = {
   center: number;
   radius: number;
 };
-export function renderer(canvas: HTMLCanvasElement) {
+export function renderer(canvas: HTMLCanvasElement, themed = false) {
   const context = canvas.getContext("webgl", { alpha: true, antialias: true });
   if (!context) throw Error("请在支持 WebGL 的浏览器中打开本页");
   const gl = context;
@@ -120,7 +138,11 @@ export function renderer(canvas: HTMLCanvasElement) {
     gl.bufferData(type, data, gl.STATIC_DRAW);
     return b;
   };
-  function insert(key: string, { vertices, indices }: MeshData, kind = -1) {
+  function insert(
+    key: string,
+    { vertices, indices }: MeshData,
+    kind = themed && key === "stage" ? -2 : -1,
+  ) {
     let height = 0,
       left = 0,
       right = 0,
@@ -150,28 +172,45 @@ export function renderer(canvas: HTMLCanvasElement) {
     delete cache[key];
   }
   buildArena(insert);
-  let stars: Record<string, number> = {};
+  let stars: Record<string, number> = {},
+    detailed = false;
   function load(handle: number, high = false) {
     const key = high ? "inspect" + handle : String(handle);
     const { id } = species(handle);
     if (!cache[key])
       insert(
         key,
-        geometry(id, stars[id] || 1, !high),
+        geometry(id, stars[id] || 1, !high && !detailed),
         id === "eclipse" ? 0 : id === "caldera" ? 1 : 2,
       );
     return cache[key];
   }
-  function prepare(handles: number[], ranks: Record<string, number>) {
+  function prepare(
+    handles: number[],
+    ranks: Record<string, number>,
+    closeUp = false,
+  ) {
     for (const key of Object.keys(cache)) {
       if (cache[key].kind < 0) continue;
       const h = Number(key);
-      if (!handles.includes(h) || stars[species(h).id] !== ranks[species(h).id])
+      if (
+        detailed !== closeUp ||
+        !handles.includes(h) ||
+        stars[species(h).id] !== ranks[species(h).id]
+      )
         free(key);
     }
+    detailed = closeUp;
     stars = ranks;
     for (const handle of handles) load(handle);
   }
+  const depth = gl.getUniformLocation(program, "ringDepth");
+  const fit = gl.getUniformLocation(program, "cameraFit");
+  function setRingDepth(ratio = 1, scale = 1) {
+    gl.uniform1f(depth, ratio);
+    gl.uniform1f(fit, scale);
+  }
+  setRingDepth();
   function begin(pitch = P, off = 350 - Y0, x = 0, h = 700) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -204,7 +243,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     gl.uniform1f(spot, light);
     gl.uniform1f(kind, m.kind);
     gl.uniform1f(elapsed, time);
-    gl.uniform1f(power, action);
+    gl.uniform1f(power, key === "stage" || key === "stripe" ? -1 : action);
     gl.uniform4f(origin, x, y, z, size);
     gl.uniform4f(pose, yaw, stretch, tilt, center);
     gl.uniform4f(tint, color[0], color[1], color[2], flash);
@@ -243,5 +282,20 @@ export function renderer(canvas: HTMLCanvasElement) {
     for (const key of Object.keys(cache)) if (cache[key].kind >= 0) free(key);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
-  return { begin, draw, cache, prepare, inspect, clear };
+  function dispose() {
+    for (const key of Object.keys(cache)) free(key);
+    gl.useProgram(null);
+    gl.deleteProgram(program);
+  }
+  return {
+    begin,
+    draw,
+    cache,
+    prepare,
+    inspect,
+    clear,
+    insert,
+    setRingDepth,
+    dispose,
+  };
 }

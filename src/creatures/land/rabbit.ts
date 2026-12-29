@@ -497,7 +497,7 @@ function sprint(g: Kit) {
               0.137,
               0,
               1,
-              () => bolt(g, 1.286, 0.538, g.accent),
+              () => g.move(42, () => bolt(g, 1.286, 0.538, g.accent)),
               0,
               s * 0.761,
             );
