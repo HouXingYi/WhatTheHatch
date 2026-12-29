@@ -39,7 +39,7 @@ for (const name of ["browser", "minitool", "gallery"]) {
     format: "iife",
     minify: true,
     legalComments: "none",
-    loader: { ".html": "text", ".css": "text" },
+    loader: { ".mp3": "base64", ".html": "text", ".css": "text" },
     target: ["chrome61", "es2017"],
   }).outputFiles[0].contents;
   const files = { "app.js": app };

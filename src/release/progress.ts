@@ -10,7 +10,9 @@ export type Entry = {
   count: number;
 };
 export type Channel = "score" | "ambient" | "sfx" | "voices";
+type Preset = { team: string[]; positions?: Position[] };
 export type Save = {
+  presets?: (Preset | null)[];
   version: 1;
   seq: number;
   eggs: number;
@@ -77,6 +79,21 @@ export function lineup(s: Save, team: string[]) {
     throw Error("请选三只不同的伙伴，最多一只神兽");
   s.team = [...team];
 }
+export function preset(s: Save, slot: number, load: boolean) {
+  if (!natural(slot) || slot >= 3 || s.team.length !== 3 || s.pending)
+    throw Error("无法调整队伍");
+  const slots = s.presets ?? (s.presets = [null, null, null]);
+  if (load) {
+    const row = slots[slot];
+    if (!row) throw Error("还没有保存该队伍");
+    lineup(s, row.team);
+    s.positions = row.positions?.map(([x, y]): Position => [x, y]);
+  } else
+    slots[slot] = {
+      team: s.team.slice(),
+      positions: s.positions?.map(([x, y]): Position => [x, y]),
+    };
+}
 export function settle(s: Save, battle: BattleReport, now: number) {
   const { boss, team, positions } = battle.record.config;
   if (s.pending || (boss && !available(s, boss))) throw Error("战报无法结算");
@@ -118,8 +135,11 @@ function natural(n: number) {
 const star = (n: number) => natural(n) && n > 0 && n <= 5;
 const positionsOK = (p?: Position[]) =>
   p === undefined ||
-  (p.length === 3 &&
-    p.every((v) => v.length === 2 && v.every(Number.isFinite)));
+  (Array.isArray(p) &&
+    p.length === 3 &&
+    p.every(
+      (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite),
+    ));
 export function valid(s: Save) {
   const ids = Object.keys(s.book),
     count = discoveries(s.book);
@@ -136,7 +156,18 @@ export function valid(s: Save) {
     ) ||
     (count < 3 && (count + s.eggs !== 3 || s.fights !== 0)) ||
     !validTeam(s, s.team) ||
-    !positionsOK(s.positions)
+    !positionsOK(s.positions) ||
+    (s.presets !== undefined &&
+      (!Array.isArray(s.presets) ||
+        s.presets.length !== 3 ||
+        !s.presets.every(
+          (p) =>
+            p === null ||
+            (Array.isArray(p.team) &&
+              p.team.length === 3 &&
+              validTeam(s, p.team) &&
+              positionsOK(p.positions)),
+        )))
   )
     return false;
   for (const id of ids) {
@@ -166,6 +197,9 @@ export function valid(s: Save) {
     p.type !== "report" ||
     typeof p.prize !== "string" ||
     typeof p.joined !== "boolean" ||
+    [p.battle.highlight, p.battle.tip].some(
+      (t) => t !== undefined && typeof t !== "string",
+    ) ||
     typeof p.battle.won !== "boolean"
   )
     return false;

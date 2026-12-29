@@ -1,7 +1,9 @@
 import { renderer } from "../p2/renderer";
-import { geometry, giant as isBoss } from "../creatures";
-import { vertex } from "../creatures/motion";
-import type { Save } from "./progress";
+import { giant as isBoss, pose } from "../creatures";
+import { sceneGeometry, sceneVertex } from "./equipment";
+import { incubator, celebrate } from "./fusion";
+import { accident } from "./accident";
+import { residents, affection } from "./residents";
 import { flourish } from "./flourish";
 import { card } from "./catalog";
 type Id = string;
@@ -11,9 +13,9 @@ const sat = (n: number) => max(0, min(1, n));
 export const el = <T extends HTMLElement = HTMLElement>(sel: string) =>
   document.querySelector<T>(sel)!;
 const canvas = (name: string) => el<HTMLCanvasElement>(name);
-export function stage() {
+function makeStage() {
   const world = canvas("#world"),
-    gl = renderer(world, geometry, vertex, isBoss);
+    gl = renderer(world, sceneGeometry, sceneVertex, isBoss);
   const bg = canvas("#ground").getContext("2d")!,
     fx = canvas("#effects").getContext("2d")!;
   let w = 0,
@@ -119,87 +121,56 @@ export function stage() {
     oval(bg, a, b, r, 0.18, "#15163e26");
     oval(bg, a, b, r * 0.71, 0.154, "#140d393f");
   }
-  function machine(age: number, yaw: number) {
-    const s = min(w * 0.215, h * 0.17),
-      shake = sat(age / 1.32),
-      burst = age - 1.34;
-    shadow(x, y, s * 1.74);
-    gl.draw("pod", x, y - s * 1.17, s, t, t * 0.216, 0.267);
-    const ey = y - s * (1.766 + 0.081 * sin(t * 2.27));
-    glow(bg, x, ey, s * 1.95, "#c2ffff");
-    for (let i = 0; i < 3; i++) {
-      const a = (i * tau) / 3 + t * 1.49;
-      oval(
-        sin(a) > 0 ? fx : bg,
-        x,
-        ey + s * 0.178,
-        s * 1.248,
-        0.218,
-        "#edfffa",
-        2,
-        a,
-        a + 1.035,
-      );
-      spark(
-        x + cos(a) * 1.248 * s,
-        ey + s * (0.178 + 0.273 * sin(a)),
-        s * 0.088,
-        "#ffffcf",
-      );
-    }
-    if (burst < 0) {
-      gl.draw(
-        "egg",
-        x + s * 0.064 * shake * sin(t * 55),
-        ey,
-        s * (1 + 0.093 * shake),
-        t,
-        yaw + 0.117 * sin(t) + shake * shake * 8,
-        0.084,
-      );
-      if (age > 0.015) {
-        for (let j = 0; j < 3; j++)
-          oval(
-            fx,
-            x,
-            ey,
-            s * (1.53 - ((shake * 2 + j / 3) % 1) * 0.65),
-            1,
-            "#fffcca8a",
-            3,
-          );
-        glow(fx, x, ey, s * 1.4 * shake, "#fff789");
-      }
-    } else {
-      const p = sat(burst / 0.51);
-      gl.draw("egg", x, ey, s * (1.08 - p * 0.89), t, yaw + 8, 0.084, p);
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.4;
-        fx.save();
-        fx.translate(
-          x + cos(a) * s * (0.5 + 1.56 * p),
-          ey + s * (sin(a) * p - 2.6 * p + 4.3 * p * p),
-        );
-        fx.rotate(a + p * 6);
-        fx.fillStyle = i % 3 ? "#fff1c9" : "#4de9ce";
-        fx.scale((1 - p) * s, (1 - p) * s);
-        fx.beginPath();
-        fx.moveTo(-0.2, -0.12);
-        fx.lineTo(0.159, -0.17);
-        fx.lineTo(0.21, 0.135);
-        fx.lineTo(-0.067, 0.24);
-        fx.fill();
-        fx.restore();
-      }
-      stars(x, ey, s * 1.83, 36, "#ffd043", p);
-      flash(0.57 * (1 - sat(burst * 3.3)));
-    }
-    stars(x, ey, s * 1.4, 15, "#fff1ac");
-  }
   function flash(k: number) {
     if (k <= 0 || reduced) return;
     fx.fillStyle = "rgba(255,251,207," + k * 0.85 + ")";
     fx.fillRect(0, 0, w, h);
+  }
+  return {
+    clear,
+    gl,
+    bg,
+    fx,
+    oval,
+    glow,
+    spark,
+    stars,
+    shadow,
+    flash,
+    get t() {
+      return t;
+    },
+    get reduced() {
+      return reduced;
+    },
+    get x() {
+      return x;
+    },
+    get y() {
+      return y;
+    },
+    get w() {
+      return w;
+    },
+    get h() {
+      return h;
+    },
+  };
+}
+
+export type Rig = ReturnType<typeof makeStage>;
+
+export function stage() {
+  const rig = makeStage();
+  const { clear, gl, bg, fx, oval, glow, spark, stars, shadow, flash } = rig;
+  const machine = incubator(rig);
+  const intro = (age: number) => accident(rig, age);
+  const { lab, places } = residents(rig);
+  const focus = { x: 0, y: 0, r: 0 };
+  function touch(x: number, y: number) {
+    const side = Math.abs(x - focus.x) / focus.r;
+    if (side > 0.61 && y > focus.y - 0.62 * focus.r) return "side";
+    return y < focus.y ? "head" : "touch";
   }
   function special(id: Id, a: number, b: number, s: number, p: number) {
     const fire = id === "caldera",
@@ -322,7 +293,9 @@ export function stage() {
     age: number,
     mode: string,
     paper: boolean,
+    firstFive = true,
   ) {
+    const { x, y, t, w, h, reduced } = rig;
     const boss = isBoss(id),
       fire = id === "caldera";
     const serial = card(id).slot;
@@ -333,28 +306,65 @@ export function stage() {
     const drift = reduced
       ? 0
       : sin(t * (1.6 + (serial % 7) * 0.14) + serial) * 0.037;
-    const landing = mode === "entry" && !reduced ? sat(age / 0.794) : 1,
+    const hatch = mode === "hatch" && !reduced;
+    // The first five-star landing has its own short camera arc. It never
+    // mutates the orbit controller, so skipping or touching returns control.
+    let portrait = 0,
+      arc = 0;
+    if (hatch && firstFive && star === 5 && age < 1.49) {
+      const [startYaw, startPitch] = pose(id);
+      const drag =
+        Math.abs(startYaw - yaw) +
+        Math.abs(startPitch - pitch) +
+        Math.abs(1 - zoom);
+      portrait =
+        sin(Math.PI * sat((age - 0.06) / 1.43)) ** 2 * (1 - sat(drag / 0.55));
+      arc = (startYaw > 0 ? -0.31 : 0.31) * portrait;
+    }
+    const landing = hatch
+        ? sat(age / 0.46)
+        : mode === "entry" && !reduced
+          ? sat(age / 0.794)
+          : 1,
       enter = 1 - landing;
     const active = mode === "skill" ? sin(Math.PI * sat(age / 1.78)) : 0;
-    const act =
-      mode === "touch" || mode === "entry"
-        ? sin(Math.PI * sat((age - (mode === "entry" ? 0.53 : 0)) / 1.25)) ** 2
+    const head = mode === "head",
+      side = mode === "side",
+      pet = head || side || mode === "touch";
+    const beat =
+      pet && age < 1.18 && !reduced ? sin(Math.PI * sat(age / 1.18)) : 0;
+    const act = pet
+      ? beat ** 2 * (head ? 0.52 : 1)
+      : mode === "entry" || hatch
+        ? sin(Math.PI * sat((age - (hatch ? 0.22 : 0.53)) / 1.25)) ** 2
         : active * 0.771;
-    const size = s * (1 - enter ** 2 * 0.86 + active * 0.055);
+    const size =
+      s *
+      (1 -
+        enter ** 2 * (hatch ? 0.12 : 0.86) +
+        active * 0.055 +
+        portrait * 0.062 +
+        (head ? beat * 0.05 : 0));
     const foot = paper
       ? h * 0.5 + 2 * s
       : y + (id === "eclipse" ? 0.025 * h : 0.007 * h);
-    const a = x + (fire ? 0.091 : id === "eclipse" ? -0.15 : 0) * s;
+    // The long tips of these two tails swing past the right edge during
+    // the close-up. Pan with them and keep space above the raised crowns.
+    const pan =
+      id === "croc-umbrella" || id === "bolt-croc" ? -0.19 * portrait : 0;
+    const a = x + (fire ? 0.091 : id === "eclipse" ? -0.15 : pan) * s;
     const b =
-      foot -
+      foot +
+      s * 0.115 * portrait -
       size * (boss ? 2 : 1.26) -
       s *
-        (enter * (fire ? 3 : 1.7) +
+        (enter * (hatch ? 0.47 : fire ? 3 : 1.7) +
           (boss
             ? id === "midnight"
               ? 0.23 + drift * 2
               : 0
             : (0.138 + 0.039 * (serial % 5)) * act + Math.abs(drift)));
+    Object.assign(focus, { x: a, y: b, r: s * (boss ? 1.76 : 1.1) });
     shadow(x, foot, s * (boss ? 1.97 : 1.24) * (1 - enter * 0.63));
     if (enter && boss) glow(bg, a, b, s * 2.8, fire ? "#ff9f37" : "#fff799");
     if (!paper && boss) {
@@ -409,23 +419,46 @@ export function stage() {
       t,
       yaw +
         drift +
+        arc +
+        (side ? 0.53 * beat * sin(age * 12) : 0) +
         enter *
           (reduced
             ? 0
-            : fire
-              ? -0.52
-              : id === "tide"
-                ? -0.96
-                : serial % 2
-                  ? 1.36
-                  : -2.13),
-      pitch + (reduced ? 0 : 0.036 * act * (serial % 4) * sin(age * 9)),
+            : hatch
+              ? 0.22
+              : fire
+                ? -0.52
+                : id === "tide"
+                  ? -0.96
+                  : serial % 2
+                    ? 1.36
+                    : -2.13),
+      pitch -
+        portrait * 0.049 +
+        (head
+          ? 0.23 * beat * sin(age * 9)
+          : reduced
+            ? 0
+            : 0.036 * act * (serial % 4) * sin(age * 9)),
       act,
       active,
       star,
     );
-    if (!reduced && mode === "entry" && age > 0.68 && age < 1.66) {
-      const r = age - 0.68;
+    if (hatch && age < 0.36) {
+      flash(0.78 * (1 - sat(age / 0.26)));
+      glow(bg, a, b, s * 2.2, star >= 4 ? "#ffcd57" : "#6effec");
+    }
+    if (hatch) celebrate(rig, star, foot, s, age);
+    if (pet && (beat > 0 || (reduced && age < 0.64)))
+      affection(rig, mode, a, b, focus.r, reduced ? 0.55 : age);
+    const impact = age - (hatch ? 0.37 : 0.68);
+    if (
+      !reduced &&
+      (mode === "entry" || hatch) &&
+      impact > 0 &&
+      impact < 0.98
+    ) {
+      const r = impact;
       oval(fx, a, foot, r * s * 3, 0.21, "#fffcd7", 6 * (1 - r));
       stars(a, b, s * (boss ? 2.1 : 1.45), 36, "#ffce56", r);
     }
@@ -436,37 +469,14 @@ export function stage() {
     if (!boss && (star >= 4 || act > 0.1))
       stars(a, b, s * 1.51, star * 5, "#fff160");
   }
-  const places: { x: number; y: number; id: Id; r: number }[] = [];
-  function lab(s: Save) {
-    places.length = 0;
-    for (const i of [0, 2, 1]) {
-      const id = s.team[i],
-        big = isBoss(id),
-        r = min(w * 0.144, h * 0.148),
-        a =
-          x +
-          (i - 1) * min(w * 0.31, h * 0.33) +
-          0.021 * w * sin(t * 0.87 + i * 4),
-        b = y + (i === 1 ? 0.044 : -0.061) * h + 0.023 * h * cos(t * 0.71 + i);
-      const k = r * (big ? 0.436 : 0.655),
-        local = t + i * 10;
-      const hop = 0.19 * max(0, sin(local * 2) - 0.46);
-      shadow(a, b, r * 0.802);
-      gl.draw(
-        id,
-        a,
-        b - k * (big ? 2 : 1.26) - hop * r,
-        k,
-        local,
-        (1 - i) * 0.69 + 0.314 * sin(local * 0.75),
-        0.142,
-        max(0, sin(local * 1.44)) ** 9,
-        0,
-        s.book[id]!.star,
-        true,
-      );
-      places.push({ x: a, y: b - r * 0.77, id, r });
-    }
-  }
-  return { clear, machine, model, lab, places, release: gl.clear };
+  return {
+    clear,
+    machine,
+    model,
+    lab,
+    places,
+    intro,
+    touch,
+    release: gl.clear,
+  };
 }

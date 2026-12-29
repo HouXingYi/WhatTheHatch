@@ -1,3 +1,6 @@
+import { entries } from "./journalEntries";
+import { intro, honors, repairs } from "./island";
+import { silent, type Mixer } from "./mixer";
 import { materials, recipes, bosses, cards } from "../content";
 import { thumbnail } from "../creatures";
 import { skillInfo } from "../combat";
@@ -69,6 +72,7 @@ export const channels: Record<Channel, string> = {
   voices: "叫声",
 };
 export type Page =
+  | "intro"
   | "mix"
   | "lab"
   | "shell"
@@ -85,7 +89,23 @@ export type Nav = {
   filter: string;
   album: boolean;
 };
-export function top(s: Save, v: Nav) {
+export function top(s: Save, v: Nav, m: Mixer) {
+  const audio = btn(
+    "mute",
+    icon(silent(m) ? "off" : "on") +
+      '<span class="sr">' +
+      (silent(m) ? "恢复声音" : "静音") +
+      "</span>",
+    silent(m) ? "quiet" : "",
+  );
+  if (v.page === "intro")
+    return (
+      '<div class="mark">' +
+      logo +
+      '</div><span class="push"></span>' +
+      audio +
+      btn("skipIntro", "跳过")
+    );
   const { page } = v;
   const home = page === "lab" || (page === "mix" && s.team.length < 3);
   const back =
@@ -104,7 +124,10 @@ export function top(s: Save, v: Nav) {
     " 蛋　" +
     s.shards +
     "/2 壳</div>" +
-    btn("settings", icon("tune") + '<span class="sr">设置</span>')
+    audio +
+    (page === "shell"
+      ? ""
+      : btn("settings", icon("tune") + '<span class="sr">设置</span>'))
   );
 }
 export function mix(s: Save, v: Nav) {
@@ -120,12 +143,16 @@ export function mix(s: Save, v: Nav) {
     );
   return (
     title(
-      "造物机　/　" + discoveries(s.book) + " 种发现",
+      early
+        ? "组建调查队　/　" + (s.team.length + 1) + " 号蛋"
+        : "造物机　/　" + discoveries(s.book) + " 种发现",
       "今天，孵个啥？",
       s.team.length === 0
-        ? "造物机炸了！核心不见了，滚落的蛋只找回三颗。"
+        ? "核心飞走了，只剩三颗蛋。点「开始融合」，看看第一颗孵了个啥！"
         : early
-          ? "再发现 " + (3 - s.team.length) + " 种奇兽，就能组队去岛上找蛋了。"
+          ? s.team.length === 1
+            ? "点右边的材料换个搭档。试试雨伞，或者另一只动物？"
+            : "最后一颗，配方你做主！集齐三种奇兽，就能出海找蛋了。"
           : "选一只生命和它的搭档，试试哪两样会擦出火花。",
     ) +
     '<div class="vials">' +
@@ -192,10 +219,10 @@ function laboratory(s: Save) {
   const complete = Object.keys(s.book).length === cards.length;
   const desc = complete
     ? "80 种奇兽全都找到了！翻开图鉴，看看这一路认识的伙伴吧。"
-    : s.book.eclipse
+    : s.book.eclipse && !next
       ? "核心找回来了！还能继续探索未发现的配方。"
       : !s.fights
-        ? "脚印通往海边。带上伙伴去回收散落的蛋吧。"
+        ? "海滩上有蛋壳和新脚印！带队去切磋，赢了就能带回两颗蛋。"
         : progress;
   return (
     title(
@@ -206,6 +233,13 @@ function laboratory(s: Save) {
     '<div class="meter"><i style="width:' +
     Math.min(100, (100 * count) / (next?.count || 76)) +
     '%"></i></div>' +
+    '<div class="lab-tools">' +
+    btn(
+      "repairs",
+      icon("tune") + " 修复 " + gates.filter((g) => s.book[g.id]).length + "/4",
+    ) +
+    btn("teams", "常用队伍 " + icon("change")) +
+    "</div>" +
     '<div class="squad">' +
     s.team
       .map((id) =>
@@ -240,10 +274,15 @@ function reveal(s: Save) {
   return (
     title(header + "　/　" + c.pair, c.name, c.idea) +
     stars(p.star) +
+    (!p.old ? medal(s) : "") +
     (!p.old && gate
       ? '<p class="news">' + labSites[gate.id] + " 有新的动静！</p>"
       : "") +
-    row(btn("touch", "逗一逗"), btn("share", icon("share") + "档案卡")) +
+    row(
+      btn("touch", "逗一逗"),
+      btn("journal", "观察记录", "paper-link"),
+      btn("share", "档案卡"),
+    ) +
     (s.team.length < 3
       ? primary("next", "继续孵化")
       : row(
@@ -262,25 +301,31 @@ export function album(s: Save, filter: string) {
       filter === "all" ||
       (filter === "star"
         ? s.book[c.id]?.liked
-        : filter === "new"
-          ? !s.book[c.id]
-          : filter === "boss"
-            ? c.gate
-            : c.id.split("-").includes(filter)),
+        : filter === "five"
+          ? !c.gate && s.book[c.id]?.star === 5
+          : filter === "new"
+            ? !s.book[c.id]
+            : filter === "boss"
+              ? c.gate
+              : c.id.split("-").includes(filter)),
   );
   return (
     head("奇兽图鉴　" + Object.keys(s.book).length + " / 80") +
     '<div class="filters">' +
-    ["all", "new", "star", "boss", ...animals]
+    ["all", "new", "star", "five", "boss", ...animals]
       .map((v, i) =>
         btn(
           "filter:" + v,
-          ["全部", "未发现", "收藏", "神兽"][i] || materials[v as Animal],
+          ["全部", "未发现", "收藏", "五星", "神兽"][i] ||
+            materials[v as Animal],
           filter === v ? "selected" : "",
         ),
       )
       .join("") +
     "</div>" +
+    (filter === "five"
+      ? '<p class="five">★★★★★　五星收藏　' + items.length + " / 76</p>"
+      : "") +
     '<div class="tiles">' +
     (items.length
       ? items
@@ -344,6 +389,8 @@ function detail(s: Save, id: string) {
       c.name,
       c.idea,
     ) +
+    '<div class="observed">' +
+    btn("journal", icon("book") + "观察记录", "paper-link") +
     '<p class="meta">' +
     new Date(f.found).toLocaleDateString() +
     " 发现　" +
@@ -352,7 +399,7 @@ function detail(s: Save, id: string) {
     f.wins +
     " 胜　" +
     (f.count > 1 ? "孵化 " + f.count + " 次" : "") +
-    "</p>" +
+    "</p></div>" +
     btn(
       "preview",
       "<span><b>" +
@@ -391,8 +438,12 @@ function map(s: Save, v: Nav) {
   const copy = g
     ? locked
       ? "再发现 " + (g.count - count) + " 种奇兽，才能进入这片栖息地。"
-      : g.mechanic
-    : "胜利回收两颗蛋。失利或平局带回一片蛋壳，两片自动合蛋。";
+      : (s.book[id] ? repairs[id].part + "已修复。" : repairs[id].clue) +
+        " " +
+        g.mechanic
+    : !s.fights
+      ? "把对手撞出擂台或耗尽体力，赢回两颗蛋。失利也有蛋壳，两片合一颗蛋。"
+      : "胜利回收两颗蛋。失利或平局带回一片蛋壳，两片自动合蛋。";
   return (
     title(
       "探索路线　/　" + count + " 种发现",
@@ -421,7 +472,7 @@ function map(s: Save, v: Nav) {
       })
       .join("") +
     "</div>" +
-    row(btn("lab", "回研究所"), btn("album", "查看图鉴")) +
+    row(btn("lab", "研究所"), btn("teams", "常用队伍"), btn("album", "图鉴")) +
     primary(
       "battle",
       g ? (locked ? "尚未开启" : "挑战" + g.name) : "组队出发",
@@ -448,9 +499,23 @@ function report(s: Save) {
             ? "调查成功！"
             : "下次再战",
       final
-        ? "原来核心一直藏在狮王的鬃毛里！造物机又能转了。主线完成，研究所继续开放。"
-        : escapeText(p.prize),
+        ? repairs.eclipse.restored
+        : p.joined
+          ? repairs[id!].restored
+          : escapeText(p.prize) +
+            (b.won && s.victories === 1 && !id
+              ? "。把蛋带回造物机，发现更多奇兽！"
+              : ""),
     ) +
+    (p.joined ? medal(s) : "") +
+    (b.highlight
+      ? '<p class="news">' +
+        (b.won ? "✦ 本场高光" : "本局回顾") +
+        "　" +
+        escapeText(b.highlight) +
+        "</p>"
+      : "") +
+    (b.tip && !b.won ? '<p class="lesson">' + escapeText(b.tip) + "</p>" : "") +
     '<div class="stats">' +
     [
       b.seconds.toFixed(1) + " 秒",
@@ -472,30 +537,167 @@ function report(s: Save) {
     )
   );
 }
-export function settings(s: Save) {
+function medal(s: Save) {
+  const n = Object.keys(s.book).length;
+  return honors[n]
+    ? btn("repairs", "✦　发现 " + n + " 种 · " + honors[n] + "　✦", "ribbon")
+    : "";
+}
+export function observation(s: Save, id: string) {
+  const c = card(id),
+    f = s.book[id],
+    record = entries[id];
+  return (
+    head(c.name) +
+    '<div class="specimen">' +
+    photo(id, f.star) +
+    "<div><small>NO. " +
+    String(c.slot).padStart(3, "0") +
+    "　" +
+    (c.gate ? "神兽" : f.star + " ★") +
+    "</small><h3>" +
+    c.pair +
+    "</h3>" +
+    (c.gate ? labSites[id] : "海岛观察站") +
+    '</div></div><p class="story">' +
+    escapeText(record.story) +
+    '</p><div class="note"><small>研究员备注</small><p>' +
+    escapeText(record.note) +
+    "</p></div>"
+  );
+}
+export function repairsLog(s: Save) {
+  return (
+    head("研究所修复日志") +
+    "<p>第 10001 次实验事故后，沿着散落的蛋，找回造物机的四处生命信号。</p>" +
+    gates
+      .map((g) => {
+        const fixed = !!s.book[g.id],
+          part = repairs[g.id];
+        return (
+          '<section class="repair ' +
+          (fixed ? "fixed" : "") +
+          '"><b>' +
+          (fixed ? "✓ " : "") +
+          part.part +
+          " · " +
+          labSites[g.id] +
+          "</b><p>" +
+          (fixed
+            ? part.restored
+            : discoveries(s.book) >= g.count
+              ? part.clue
+              : "发现 " + g.count + " 种普通奇兽后追踪信号") +
+          "</p></section>"
+        );
+      })
+      .join("") +
+    '<div class="medals">' +
+    Object.keys(honors)
+      .map(
+        (n) =>
+          '<span class="' +
+          (+n <= Object.keys(s.book).length ? "earned" : "") +
+          '"><b>' +
+          n +
+          "</b>" +
+          honors[+n] +
+          "</span>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+export function teams(s: Save) {
+  return (
+    head("常用队伍") +
+    "<p>保存当前三名队员和上一次出战站位。换入后可在战前微调位置。</p>" +
+    [0, 1, 2]
+      .map((i) => {
+        const group = s.presets?.[i];
+        return (
+          '<section class="preset"><b>队伍 ' +
+          (i + 1) +
+          '</b><div class="saved">' +
+          (group
+            ? group.team
+                .map(
+                  (id) =>
+                    "<span>" +
+                    photo(id, s.book[id].star) +
+                    card(id).name +
+                    "</span>",
+                )
+                .join("")
+            : "尚未保存") +
+          "</div>" +
+          row(
+            btn("storeTeam:" + i, group ? "更新为当前队伍" : "保存当前队伍"),
+            btn("loadTeam:" + i, "换入", "sea", !group),
+          ) +
+          "</section>"
+        );
+      })
+      .join("")
+  );
+}
+export function opening(i: number, playing: boolean) {
+  const [, name, desc] = intro[i];
+  return (
+    title("未发现物种研究所　/　事故档案", name, desc) +
+    (playing
+      ? '<div class="transcript">' + intro[i][3] + "</div>"
+      : primary("startIntro", "启动造物机"))
+  );
+}
+export const soundLabel = (m: Mixer) =>
+  icon(silent(m) ? "off" : "on") + (silent(m) ? "恢复声音" : "一键静音");
+export const volumeLabel = (m: Mixer, k: Channel) =>
+  channels[k] + " · " + (m.enabled[k] ? "开" : "关");
+export function settings(s: Save, m: Mixer) {
   return (
     head("研究所设置") +
     '<label>研究员署名<input id="nickname" maxlength="16" value="' +
     escapeText(s.nickname) +
     '"></label>' +
-    '<div class="toggles">' +
+    '<div class="sound-title">声音自动保存' +
+    btn("mute", soundLabel(m)) +
+    '</div><div class="toggles">' +
     Object.entries(channels)
-      .map(([key, label]) =>
-        btn(
-          "volume:" + key,
-          label + " · " + (s.audio[key as Channel] ? "开" : "关"),
-          s.audio[key as Channel] ? "selected" : "",
-        ),
-      )
+      .map(([key, label]) => {
+        const k = key as Channel;
+        return (
+          '<div class="mixer">' +
+          btn(
+            "volume:" + key,
+            volumeLabel(m, k),
+            m.enabled[k] ? "selected" : "",
+          ) +
+          '<input type="range" aria-label="' +
+          label +
+          '音量" min="0" max="100" data-level="' +
+          key +
+          '" value="' +
+          m.levels[k] +
+          '"><output>' +
+          m.levels[k] +
+          "%</output></div>"
+        );
+      })
       .join("") +
     "</div>" +
-    btn("reduce", "减少动态效果 · " + (s.reduced ? "开" : "关")) +
-    "<p>档案仅保存在当前设备。收集新物种可以发现神兽，伙伴的星级只影响外观。</p>" +
+    row(
+      btn("reduce", "减少动态 · " + (s.reduced ? "开" : "关")),
+      btn("rewatch", "重看开场"),
+    ) +
+    "<p>V1.1　·　档案仅保存在当前设备。星级只影响外观。</p>" +
     primary("apply", "保存设置")
   );
 }
 export function panel(s: Save, v: Nav) {
   switch (v.page) {
+    case "intro":
+      return opening(0, false);
     case "mix":
       return mix(s, v);
     case "lab":

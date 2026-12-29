@@ -16,12 +16,15 @@ import {
 } from "./catalog";
 import { stage, el } from "./scene";
 import { orbit } from "./gestures";
+import { intro, honors } from "./island";
+import { mixer, silent, toggle } from "./mixer";
 import { sound } from "./audio";
 import { poster } from "./poster";
 import {
   journal,
   hatch,
   lineup,
+  preset,
   settle,
   available,
   type Save,
@@ -32,6 +35,12 @@ import {
   top,
   panel,
   settings,
+  opening,
+  soundLabel,
+  volumeLabel,
+  observation,
+  repairsLog,
+  teams,
   picker,
   album,
   roster,
@@ -59,6 +68,14 @@ function dialog(html: string, cls = "") {
   modal.hidden = false;
   main.setAttribute("inert", "");
 }
+let toastTimer = 0;
+function toast(text: string) {
+  const notice = el("#notice");
+  notice.textContent = text;
+  notice.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (notice.hidden = true), 2200);
+}
 function error(err: unknown, allowRetry = false) {
   dialog(
     "<h2>进度已暂停</h2><p>" +
@@ -71,7 +88,8 @@ function error(err: unknown, allowRetry = false) {
 
 async function boot() {
   const port = await platform(),
-    db = await journal(EXHIBIT ? exhibition() : port.port);
+    store = EXHIBIT ? exhibition() : port.port,
+    db = await journal(store);
   let s = db.value;
   const v: Nav = {
     page: "mix",
@@ -82,7 +100,24 @@ async function boot() {
     arena: "wild",
     album: false,
   };
-  const music = sound();
+  const { settings: mixing, persist } = await mixer(store, s.audio, () =>
+    toast("声音偏好未保存，当前操作仍然有效"),
+  );
+  const music = sound(mixing);
+  function changeSound() {
+    music.volume();
+    persist();
+    el("header").innerHTML = top(s, v, mixing);
+  }
+  function toggleMute() {
+    toggle(mixing);
+    changeSound();
+  }
+  function settingsSheet() {
+    const offset = modal.querySelector("article")?.scrollTop || 0;
+    dialog(settings(draft!, mixing));
+    el("article").scrollTop = offset;
+  }
   let view: ReturnType<typeof stage>,
     lost = false;
   function graphicsError() {
@@ -116,7 +151,7 @@ async function boot() {
     age = 0,
     time = 0,
     last = 0,
-    cracked = false;
+    cue = 0;
   let albumOffset = 0,
     albumFilters = 0,
     origin: Page = "lab",
@@ -135,7 +170,7 @@ async function boot() {
       v.page === "reveal" ||
       (v.page === "map" && available(s, v.arena))
     )
-      act("touch");
+      act(view.touch(p.x, p.y));
   });
   world.addEventListener("webglcontextlost", (ev) => {
     ev.preventDefault();
@@ -155,6 +190,8 @@ async function boot() {
   });
   const fight = createCombat(arena, {
     sound: music.play,
+    muted: () => silent(mixing),
+    toggleMute,
     reduceMotion: () => s.reduced,
     finish(report) {
       leaveBattle();
@@ -184,7 +221,11 @@ async function boot() {
     main.hidden = true;
     arena.hidden = false;
     const boss = v.arena === "wild" ? undefined : v.arena;
-    music.setScene(boss && kind !== "preview" ? "boss" : "fight");
+    const battleBoss =
+      kind === "replay" && s.pending?.type === "report"
+        ? s.pending.battle.record.config.boss
+        : boss;
+    music.setScene(battleBoss && kind !== "preview" ? "boss" : "fight");
     try {
       if (kind === "preview") fight.preview(v.id, s.book[v.id].star);
       else if (kind === "replay" && s.pending?.type === "report")
@@ -212,7 +253,6 @@ async function boot() {
     main.removeAttribute("inert");
     picture = "";
     draft = undefined;
-    music.volume(s.audio);
   }
   // Input is locked until the complete operation, including its outcome, is durable.
   function save(edit: (n: Save) => void, then: () => void) {
@@ -246,7 +286,9 @@ async function boot() {
           ? v.id
           : "lab";
     el("#scene").className = scene;
-    el("header").innerHTML = top(s, v);
+    el("header").innerHTML = top(s, v, mixing);
+    main.className =
+      v.page + (s.reduced || systemReduced.matches ? " reduced" : "");
     el("#controls").innerHTML =
       panel(s, v) +
       (EXHIBIT && v.page === "detail" ? samples(v.id, s.book[v.id].star) : "");
@@ -255,9 +297,11 @@ async function boot() {
         "<small>美术鉴赏　/　独立临时档案</small><h1>全员到齐！</h1><p>图鉴中可转面、切星和试招。四处神兽栖息地都已开放。</p>";
     const hint =
       v.page === "lab"
-        ? "轻触岛上的伙伴，查看档案"
+        ? gates.every((g) => s.book[g.id])
+          ? "研究所修复完成　·　轻触伙伴查看档案"
+          : "轻触伙伴查看档案　·　收服神兽修复研究所"
         : v.page === "detail" || v.page === "reveal"
-          ? "拖动转面　·　双指缩放　·　轻触互动"
+          ? "拖动转面 · 双指缩放 · 摸摸头和肚子"
           : v.page === "map" && v.arena !== "wild" && available(s, v.arena)
             ? card(v.arena).name
             : "";
@@ -270,15 +314,27 @@ async function boot() {
   }
   function show(page: Page) {
     close();
+    if (v.page === "shell" || v.page === "intro")
+      music.endSequence(v.page === "shell" && age >= 3.6);
     v.page = page;
     camera.reset(v.id ? pose(v.id) : [0, 0.08]);
-    cracked = false;
+    cue = 0;
     act(
-      page === "reveal" || page === "detail" || (page === "map" && v.id)
-        ? "entry"
-        : "",
+      page === "reveal"
+        ? "hatch"
+        : page === "detail" || (page === "map" && v.id)
+          ? "entry"
+          : "",
     );
     refresh();
+    if (page === "shell") music.beginSequence("fuse");
+    if (page === "reveal" || page === "report") {
+      if (
+        honors[Object.keys(s.book).length] &&
+        el("#controls").querySelector(".ribbon")
+      )
+        music.play("medal");
+    }
     el("#controls").scrollTop = 0;
   }
   function result() {
@@ -380,7 +436,20 @@ async function boot() {
     );
     el<HTMLImageElement>(".poster").src = picture;
   }
+  let returnPage: Page | undefined, returnSettings: Save | undefined;
+  function endIntro() {
+    if (returnPage) {
+      show(returnPage);
+      returnPage = undefined;
+      if (returnSettings) {
+        draft = returnSettings;
+        returnSettings = undefined;
+        settingsSheet();
+      }
+    } else mix();
+  }
   function action(name: string, arg: string) {
+    el("#notice").hidden = true;
     if (draft && modal.querySelector("#nickname"))
       draft.nickname = el<HTMLInputElement>("#nickname").value;
     const item = v.id;
@@ -402,26 +471,71 @@ async function boot() {
       case "retry":
         retry?.();
         break;
+      case "startIntro":
+      case "rewatch":
+        if (name === "rewatch") {
+          returnPage = v.page;
+          returnSettings = draft;
+          show("intro");
+        }
+        mode = "start";
+        age = 0;
+        music.beginSequence("motor");
+        el("#controls").innerHTML = opening(0, true);
+        break;
+      case "skipIntro":
+        endIntro();
+        break;
+      case "journal":
+        dialog(observation(s, item), "observation");
+        break;
+      case "repairs":
+        dialog(repairsLog(s));
+        break;
+      case "teams":
+        dialog(teams(s));
+        break;
+      case "storeTeam":
+      case "loadTeam": {
+        const load = name === "loadTeam";
+        save(
+          (n) => preset(n, Number(arg), load),
+          () => {
+            refresh();
+            if (!load) dialog(teams(s));
+            toast("队伍 " + (Number(arg) + 1) + (load ? " 已换入" : " 已保存"));
+          },
+        );
+        break;
+      }
+      case "mute":
+        toggleMute();
+        if (draft) settingsSheet();
+        break;
       case "settings":
-        draft = { ...s, audio: { ...s.audio } };
-        dialog(settings(draft));
+        draft = { ...s };
+        settingsSheet();
         break;
       case "volume": {
         const k = arg as Channel;
-        draft!.audio[k] = !draft!.audio[k];
-        music.volume(draft!.audio);
-        dialog(settings(draft!));
+        mixing.enabled[k] = !mixing.enabled[k];
+        if (mixing.enabled[k]) {
+          mixing.muted = false;
+          if (!mixing.levels[k]) mixing.levels[k] = 75;
+        }
+        changeSound();
+        settingsSheet();
         break;
       }
       case "reduce":
         draft!.reduced = !draft!.reduced;
-        dialog(settings(draft!));
+        settingsSheet();
         break;
       case "apply": {
         const d = draft!;
         save((n) => {
           n.nickname = d.nickname.trim() || "海岛研究员";
-          n.audio = d.audio;
+          n.audio = { ...mixing.enabled };
           n.reduced = d.reduced;
         }, refresh);
         break;
@@ -563,11 +677,26 @@ async function boot() {
         break;
     }
   }
-  document.addEventListener(
-    "pointerdown",
-    () => music.unlock(draft?.audio || s.audio),
-    true,
-  );
+  document.addEventListener("pointerdown", () => music.unlock(), true);
+  modal.addEventListener("input", (event) => {
+    const range = event.target as HTMLInputElement,
+      k = range.dataset.level as Channel;
+    if (!k || !draft) return;
+    mixing.levels[k] = range.valueAsNumber;
+    mixing.enabled[k] = range.valueAsNumber > 0;
+    if (mixing.enabled[k]) mixing.muted = false;
+    range.nextElementSibling!.textContent = range.value + "%";
+    changeSound();
+    const b = range.previousElementSibling!;
+    b.classList.toggle("selected", mixing.enabled[k]);
+    b.textContent = volumeLabel(mixing, k);
+    modal.querySelector("[data-do=mute]")!.innerHTML = soundLabel(mixing);
+  });
+  modal.addEventListener("change", (event) => {
+    const k = (event.target as HTMLElement).dataset.level;
+    if (k === "voices") music.play(s.team[0] || "croc-phone");
+    if (k === "sfx") music.play("select");
+  });
   document.addEventListener("click", (event) => {
     if (writing || !arena.hidden) return;
     const target = event.target as HTMLElement;
@@ -577,9 +706,12 @@ async function boot() {
     }
     const b = target.closest<HTMLButtonElement>("button[data-do]");
     if (!b || b.disabled || (!modal.hidden && !modal.contains(b))) return;
-    music.unlock(draft?.audio || s.audio);
-    music.play("click");
+    music.unlock();
     const [name, arg] = b.dataset.do!.split(":");
+    if (name !== "mute" && name !== "skip")
+      music.play(
+        name.startsWith("choose") || name === "random" ? "select" : "click",
+      );
     action(name, arg);
   });
   document.addEventListener("keydown", (event) => {
@@ -595,15 +727,24 @@ async function boot() {
     const [yaw, pitch, zoom] = camera.frame(dt);
     view.clear(time, s.reduced || systemReduced.matches);
     switch (v.page) {
+      case "intro":
+        view.intro(age);
+        break;
       case "mix":
       case "shell":
-        view.machine(v.page === "mix" ? -1 : age, yaw);
+        view.machine(
+          v.page === "mix" ? -1 : age,
+          yaw,
+          v.id,
+          s.pending?.type === "egg" ? s.pending.star : 1,
+        );
         break;
       case "map":
       case "lab":
       case "report":
         if (!v.id) {
-          if (v.page !== "map" || v.arena === "wild") view.lab(s);
+          if (v.page !== "map" || v.arena === "wild")
+            view.lab(s, v.page === "lab", music.play);
           break;
         }
         view.model(v.id, 5, yaw, pitch, zoom, age, mode, false);
@@ -621,24 +762,44 @@ async function boot() {
           age,
           mode,
           false,
+          s.pending?.type === "egg" && s.pending.old < 5,
         );
         break;
     }
   }
+  const shellTimeline = [
+    [0.6, "lock"],
+    [0.91, "pulse"],
+    [1.36, "pulse"],
+    [1.68, "crack"],
+    [2.24, "hush"],
+    [2.6, "burst"],
+    [3.07, "glow"],
+  ] as const;
   function frame(stamp: number) {
     const dt = last ? Math.min(0.15, (stamp - last) / 1000) : 0;
     last = stamp;
-    music.tick();
+
     if (arena.hidden && !lost && modal.hidden && !document.hidden) {
       time += dt;
-      age += dt;
-      if (v.page === "shell") {
-        if (age > 1.34 && !cracked) {
-          cracked = true;
-          music.play("open");
+      if (v.page === "intro") {
+        if (mode === "start") {
+          age += dt;
+          if (cue + 1 < intro.length && age >= intro[cue + 1][0]) {
+            cue++;
+            music.play(["", "alarm", "blast", "drop"][cue]);
+            el("#controls").innerHTML = opening(cue, true);
+          }
+          if (age >= 6.6) endIntro();
         }
-        if (age > 1.82) result();
-      }
+      } else if (v.page === "shell" && s.pending?.type === "egg") {
+        const { star, old, id } = s.pending;
+        age += dt * (old >= star && star < 4 ? 2 : 1);
+        while (cue < shellTimeline.length && age >= shellTimeline[cue][0]) {
+          music.shell(shellTimeline[cue++][1], star, id);
+        }
+        if (age >= 3.6) result();
+      } else age += dt;
       draw(dt);
     }
     requestAnimationFrame(frame);
@@ -649,6 +810,7 @@ async function boot() {
     else music.resume();
   });
   if (s.pending) result();
+  else if (!s.seq && !s.reduced && !systemReduced.matches) show("intro");
   else if (s.team.length < 3) mix();
   else lab();
   requestAnimationFrame(frame);

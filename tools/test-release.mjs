@@ -51,6 +51,9 @@ try {
   const text = (sel) => p.locator(sel).first().innerText();
   const info = () => text("main header .pill");
   await p.goto(url);
+  await button("startIntro").waitFor();
+  await snap("intro");
+  await tap("skipIntro");
   await button("hatch").waitFor();
   stats.startup = await p.evaluate(() => performance.now());
   await snap("mix");
@@ -195,6 +198,7 @@ try {
       await button("reload", host).waitFor();
       assert.equal(await button("hatch", host).count(), 0);
     } else {
+      await press("skipIntro");
       await press("hatch");
       await press("retry");
       await press("skip");

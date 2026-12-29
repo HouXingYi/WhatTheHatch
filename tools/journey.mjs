@@ -229,6 +229,7 @@ async function checkLab() {
 }
 try {
   await page.goto(pathToFileURL(resolve("game/index.html")).href);
+  await tap("startIntro");
   await control("hatch").waitFor();
   assert.deepEqual(await stock(), { eggs: 3, shards: 0 });
   await shot("start");

@@ -123,7 +123,7 @@ function battle(s, boss, seed, policy) {
   };
   const foes = boss
     ? [boss]
-    : opponents(seed, config.first).map((id) => species(id).id);
+    : opponents(seed, config.first, config.stars).map((id) => species(id).id);
   const events = [],
     round = schedule();
   // Run just the camera timeline. No rendering, network, audio or browser timers.
@@ -223,12 +223,12 @@ function battle(s, boss, seed, policy) {
   return { report: result(w, { version: 1, config, foes, events }), seconds };
 }
 
-// Seconds per decision. The 1.82 s shell animation is included in each egg.
+// V1.1 full discovery adds 3.6s, repeats can be skipped. Include 6.6s intro once.
 // These are scenario assumptions, not measured user dwell times.
 const dwell = {
-  fast: { newEgg: 6, duplicate: 4, betweenFights: 2 },
-  typical: { newEgg: 18, duplicate: 8, betweenFights: 6 },
-  explore: { newEgg: 35, duplicate: 12, betweenFights: 10 },
+  fast: { newEgg: 7.78, duplicate: 4, betweenFights: 2 },
+  typical: { newEgg: 19.78, duplicate: 8, betweenFights: 6 },
+  explore: { newEgg: 36.78, duplicate: 12, betweenFights: 10 },
 };
 const one = (n) => Math.round(n * 10) / 10;
 const mean = (xs) => one(xs.reduce((a, b) => a + b, 0) / xs.length);
@@ -240,6 +240,7 @@ function snapshot(s, wild, wins, seconds) {
   for (const [name, d] of Object.entries(dwell)) {
     minutes[name] = one(
       (seconds +
+        6.6 +
         s.fights * d.betweenFights +
         found * d.newEgg +
         duplicates * d.duplicate) /

@@ -140,6 +140,8 @@ export function material(id: Source) {
   );
 }
 const line = {
+  on: "M2 9h4l6-5v16l-6-5H2zM16 8q4 4 0 8m3-11q6 7 0 14",
+  off: "M2 9h4l6-5v16l-6-5H2zM16 9l6 6m0-6-6 6",
   back: "M19 12H5m7-7-7 7 7 7",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   egg: "M20 14a8 8 0 0 1-16 0C4 8 9 2 12 2s8 6 8 12ZM8 14l3 2 4-4",

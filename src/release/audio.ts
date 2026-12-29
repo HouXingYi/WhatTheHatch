@@ -1,221 +1,514 @@
-import type { Channel, Save } from "./progress";
-import { species } from "./catalog";
-const notes = (n: number) => 440 * 2 ** ((n - 69) / 12);
-const score = [
-  [50, 57, 62, 66, 69, 73, 76, 78],
-  [47, 54, 59, 62, 66, 69, 71, 74],
-  [43, 50, 59, 62, 67, 69, 71, 76],
-  [45, 52, 61, 64, 69, 71, 76, 79],
-];
-const tune = [
-  4, -1, 5, 6, -1, 5, 4, -1, 3, -1, 2, 4, -1, 6, 5, 4, 5, 6, -1, 7, 6, 4, 5, -1,
-  4, 3, 2, -1, 4, -1, 5, -1,
-];
-export function sound() {
-  let c: AudioContext | undefined,
+import lagoon from "../../assets/sound/lagoon.mp3";
+import giant from "../../assets/sound/giant.mp3";
+import rally from "../../assets/sound/rally.mp3";
+import shore from "../../assets/sound/shore.mp3";
+import foley from "../../assets/sound/foley.mp3";
+import crack from "../../assets/sound/crack.mp3";
+import cries from "../../assets/sound/cries.mp3";
+import fanfare from "../../assets/sound/fanfare.mp3";
+import { parts, species, type Animal } from "./catalog";
+import type { Channel } from "./progress";
+import { silent, type Mixer } from "./mixer";
+
+const clips = {
+  lab: lagoon,
+  boss: giant,
+  fight: rally,
+  shore,
+  foley,
+  crack,
+  cries,
+  fanfare,
+};
+type Clip = keyof typeof clips;
+type Scene = "lab" | "boss" | "fight";
+const call: Record<Animal, [number, number]> = {
+  croc: [0.018, 0.39],
+  octo: [2.02, 0.99],
+  whale: [4.015, 0.935],
+  panda: [6, 0.38],
+  bunny: [8.01, 0.83],
+  rex: [10, 0.61],
+  cat: [12.29, 0.37],
+  crab: [14.17, 0.77],
+};
+const motifs: Record<string, number[]> = {
+  caldera: [38, 45, 50, 53],
+  midnight: [69, 62, 68, 57],
+  tide: [64, 71, 74, 78],
+  eclipse: [48, 55, 60, 64, 67, 72],
+};
+const weight = (id = "") =>
+  motifs[id]
+    ? 0.69
+    : /whale|rex/.test(id)
+      ? 0.76
+      : /bunny|cat|crab/.test(id)
+        ? 1.23
+        : 1;
+const unit = (n: number) => Math.pow(2, n / 12);
+export function sound(m: Mixer) {
+  let ctx: AudioContext | undefined,
     channels: Record<Channel, GainNode>,
-    scene = "lab",
-    beat = 0,
-    next = 0;
-  const gains = { score: 0.42, ambient: 0.29, sfx: 0.61, voices: 0.51 };
-  function volume(levels: Save["audio"]) {
-    if (!c) return;
-    for (const name of Object.keys(channels) as Channel[])
-      channels[name].gain.setTargetAtTime(
-        levels[name] ? gains[name] : 0,
-        c.currentTime,
-        0.03,
-      );
+    scene: Scene = "lab",
+    breeze: GainNode,
+    bed: GainNode;
+  let sequence: GainNode | undefined,
+    bedID = 0,
+    started = false;
+  const decoded: Partial<Record<Clip, AudioBuffer>> = {},
+    loading: Partial<Record<Clip, Promise<AudioBuffer | undefined>>> = {};
+  const last: Record<string, number> = {};
+  const now = () => ctx!.currentTime;
+  function load(id: Clip) {
+    if (!loading[id]) {
+      const raw = atob(clips[id]),
+        data = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+      loading[id] = new Promise<AudioBuffer | undefined>((resolve) => {
+        ctx!.decodeAudioData(
+          data.buffer,
+          (b) => {
+            decoded[id] = b;
+            resolve(b);
+          },
+          () => resolve(undefined),
+        );
+      });
+    }
+    return loading[id]!;
   }
-  function unlock(levels: Save["audio"]) {
+  function fade(node: GainNode, value: number, seconds = 0.024) {
+    const t = now();
+    node.gain.cancelScheduledValues(t);
+    node.gain.setTargetAtTime(value, t, seconds);
+  }
+  // Only the current music and the sea loop are active. Discard stale async decodes.
+  const playing = new Set<{ src: AudioBufferSourceNode; level: GainNode }>();
+  function score() {
+    const token = ++bedID;
+    for (const loop of playing) {
+      fade(loop.level, 0, 0.11);
+      loop.src.stop(now() + 0.75);
+    }
+    playing.clear();
+    function loop(id: Clip, gain: number) {
+      void load(id).then((b) => {
+        if (!b || token !== bedID) return;
+        const c = ctx!,
+          src = c.createBufferSource(),
+          level = c.createGain();
+        src.buffer = b;
+        src.loop = true;
+        level.gain.value = 0;
+        src.connect(level).connect(id === "shore" ? breeze : bed);
+        src.start();
+        fade(level, gain, 0.22);
+        playing.add({ src, level });
+      });
+    }
+    loop(scene, scene === "lab" ? 0.57 : 0.52);
+    if (scene === "lab") loop("shore", 0.26);
+  }
+  function volume() {
+    if (!ctx) return;
+    for (const name of Object.keys(channels) as Channel[])
+      fade(
+        channels[name],
+        m.muted || !m.enabled[name] ? 0 : m.levels[name] / 100,
+        0.009,
+      );
+    if (!started && !silent(m)) {
+      started = true;
+      for (const id of ["foley", "cries", "crack", "fanfare"] as const)
+        void load(id);
+      score();
+    }
+  }
+  function unlock() {
     if (!window.AudioContext) return;
-    if (!c) {
+    if (!ctx) {
       try {
-        c = new AudioContext();
+        ctx = new AudioContext();
       } catch {
         return;
       }
-      const master = c.createDynamicsCompressor();
-      master.connect(c.destination);
+      const master = ctx.createDynamicsCompressor();
+      master.threshold.value = -11;
+      master.ratio.value = 5;
+      master.knee.value = 10;
+      master.connect(ctx.destination);
       channels = {
-        score: c.createGain(),
-        ambient: c.createGain(),
-        sfx: c.createGain(),
-        voices: c.createGain(),
+        score: ctx.createGain(),
+        ambient: ctx.createGain(),
+        sfx: ctx.createGain(),
+        voices: ctx.createGain(),
       };
-      for (const bus of Object.values(channels)) bus.connect(master);
-      volume(levels);
-      next = c.currentTime;
+      for (const node of Object.values(channels)) {
+        node.gain.value = 0;
+        node.connect(master);
+      }
+      breeze = ctx.createGain();
+      breeze.connect(channels.ambient);
+      bed = ctx.createGain();
+      bed.connect(channels.score);
+      volume();
     }
-    if (c.state === "suspended") void c.resume();
+    if (!document.hidden && ctx.state === "suspended")
+      void ctx.resume().catch(() => {});
+  }
+  function duck(amount: number, duration: number) {
+    fade(bed, amount, 0.032);
+    bed.gain.setTargetAtTime(1, now() + duration, 0.16);
+  }
+  // All one-shots share a short attack and release to prevent clicks at slice boundaries.
+  function sample(
+    id: Clip,
+    start: number,
+    len: number,
+    vol: number,
+    rate = 1,
+    delay = 0,
+    channel: Channel = "sfx",
+    tail = 1,
+  ) {
+    if (!ctx || !m.enabled[channel] || m.muted) return;
+    const b = decoded[id];
+    // A first gesture can start the experiment before the audio thread has decoded it.
+    if (!b) {
+      const owner = sequence,
+        requested = now();
+      void load(id).then((buffer) => {
+        const elapsed = now() - requested;
+        if (buffer && owner === sequence && !document.hidden && elapsed < 0.15)
+          sample(
+            id,
+            start,
+            len,
+            vol,
+            rate,
+            Math.max(0, delay - elapsed),
+            channel,
+            tail,
+          );
+      });
+      return;
+    }
+    const src = ctx.createBufferSource(),
+      level = ctx.createGain(),
+      t = now() + delay;
+    const stop = t + len / rate;
+    src.buffer = b;
+    src.playbackRate.setValueAtTime(rate, t);
+    if (tail !== 1)
+      src.playbackRate.exponentialRampToValueAtTime(rate * tail, stop);
+    level.gain.setValueAtTime(0, t);
+    level.gain.linearRampToValueAtTime(vol, t + 0.002);
+    level.gain.setValueAtTime(vol, stop - Math.min((len / rate) * 0.25, 0.08));
+    level.gain.linearRampToValueAtTime(0, stop);
+    src
+      .connect(level)
+      .connect(channel === "sfx" && sequence ? sequence : channels[channel]);
+    src.start(t, start);
+    src.stop(stop + 0.005);
   }
   function tone(
-    from: number,
+    hz: number,
     to: number,
-    duration: number,
+    length: number,
     amp: number,
     delay = 0,
-    type: OscillatorType = "sine",
     bus: Channel = "sfx",
   ) {
-    if (!c || !channels[bus]) return;
-    const osc = c.createOscillator(),
-      level = c.createGain(),
-      when = c.currentTime + delay;
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, when);
-    osc.frequency.exponentialRampToValueAtTime(to, when + duration);
-    level.gain.setValueAtTime(0.0001, when);
-    level.gain.exponentialRampToValueAtTime(
-      amp,
-      when + Math.min(0.035, duration * 0.14),
+    if (!ctx || m.muted || !m.enabled[bus]) return;
+    const t = now() + delay,
+      osc = ctx.createOscillator(),
+      gain = ctx.createGain();
+    osc.frequency.setValueAtTime(hz, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + length);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(amp, t + 0.009);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc
+      .connect(gain)
+      .connect(bus === "sfx" && sequence ? sequence : channels[bus]);
+    osc.start(t);
+    osc.stop(t + length);
+  }
+  function notes(
+    pitches: number[],
+    step = 0.08,
+    volume = 0.09,
+    bus: Channel = "sfx",
+    offset = 0,
+  ) {
+    pitches.forEach((pitch, i) => {
+      const t = offset + i * step,
+        hz = 440 * unit(pitch - 69);
+      tone(hz, hz, 0.46, volume, t, bus);
+      tone(hz * 2.003, hz * 2, 0.17, volume * 0.42, t, bus);
+      tone(hz * 3.92, hz * 4, 0.055, volume * 0.17, t, bus);
+    });
+  }
+  function sparkle(gain = 0.65, delay = 0, rate = 1) {
+    sample("foley", 10.42, 1.16, gain, rate, delay);
+  }
+  function strike(big: boolean, rate = 1, vol = 1) {
+    sample(
+      "foley",
+      big ? 8.984 : 5.984,
+      big ? 0.63 : 0.49,
+      vol * (big ? 0.56 : 0.355),
+      rate * (0.95 + Math.random() * 0.1),
     );
-    level.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-    osc.connect(level).connect(channels[bus]);
-    osc.start(when);
-    osc.stop(when + duration);
+    if (big) tone(120, 44, 0.26, 0.22);
   }
-  function surf(delay: number) {
+  function voice(id: string, departing = false) {
+    const c = species.get(id);
     if (!c) return;
-    const span = 3.74,
-      rate = c.sampleRate;
-    const clip = c.createBuffer(1, Math.floor(rate * span), rate),
-      v = clip.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < v.length; i++) {
-      last = 0.949 * last + 0.051 * (Math.random() * 2 - 1);
-      v[i] = last * Math.sin((Math.PI * i) / v.length) ** 2 * 0.46;
-    }
-    const source = c.createBufferSource();
-    source.buffer = clip;
-    source.connect(channels.ambient);
-    source.start(c.currentTime + delay);
-  }
-  // Clocked from AudioContext so a late frame cannot shift the next bar.
-  function tick() {
-    if (!c || c.state !== "running" || document.hidden) return;
-    if (next < c.currentTime) next = c.currentTime + 0.02;
-    const battle = scene === "fight",
-      boss = scene === "boss",
-      fast = battle || boss;
-    while (next < c.currentTime + 0.154) {
-      const delay = next - c.currentTime,
-        i = beat % 8,
-        octave = boss ? -5 : 0;
-      const chord = score[Math.floor(beat / 8) % 4];
-      const note = (key: number, d: number, a: number, delta = 0) => {
-        const f = notes(chord[key] + octave + delta);
-        tone(f, 1.001 * f, d, a, delay, "triangle", "score");
-        tone(f * 2, f * 2, d * 0.46, a * 0.24, delay, "sine", "score");
-      };
-      if (!(i % 4)) note(0, 1.72, 0.136, i === 4 ? 7 : 0);
-      if (i % 2 === 1)
-        note([2, 3, 4, 3][(i - 1) / 2], fast ? 0.45 : 1.16, 0.059);
-      const k = tune[(beat + (Math.floor(beat / 32) % 2) * 8) % 32];
-      if (k > 0) note(k, fast ? 0.65 : 1.27, 0.092);
-      if (fast) {
-        if (i % 2 === 0) tone(141, 43, 0.275, 0.154, delay, "sine", "score");
-        if (i % 4 === 2)
-          tone(423, 170, 0.104, 0.056, delay, "triangle", "score");
-        note(i % 2, 0.207, 0.089);
-      } else if (beat % 12 === 0) surf(delay);
-      next += boss ? 0.194 : battle ? 0.22 : 0.34;
-      beat++;
-    }
-  }
-  function setScene(name: string) {
-    if (name !== scene) {
-      scene = name;
-      beat = 0;
-      next = c?.currentTime || 0;
-    }
-  }
-  function play(id: string) {
-    if (!c) return;
-    if (id === "miss" || id === "lose") {
-      tone(271, 141, 0.42, 0.112, 0, "triangle");
-      if (id === "lose") tone(191, 112, 0.58, 0.162, 0.29, "triangle");
-      return;
-    }
-    if (id === "break" || id === "parry" || id === "tier") {
-      const f = id === "break" ? 288 : id === "tier" ? 555 : 761;
-      tone(f, f * 1.23, 0.18, 0.087);
-      tone(f * 1.43, f * 1.75, 0.34, 0.091, 0.046);
-      return;
-    }
-    if (id === "alarm") {
-      tone(632, 537, 0.195, 0.109);
-      tone(754, 661, 0.237, 0.101, 0.206);
-      return;
-    }
-    if (id === "boom") {
-      tone(123, 27, 0.46, 0.28, 0, "triangle");
-      tone(84, 29, 0.6, 0.17, 0.052);
-      return;
-    }
-    if (id === "hit" || id === "ko") {
-      tone(id === "ko" ? 335 : 177, 52, 0.196, 0.171, 0, "triangle");
-      return;
-    }
-    if (id === "cue" || id === "click") {
-      tone(742, 911, 0.158, 0.116);
-      return;
-    }
-    if (["perfect", "open", "start", "win"].includes(id)) {
-      if (id === "open") tone(189, 39, 0.343, 0.218);
-      [62, 66, 69, 74, 78].forEach((n, j) =>
-        tone(notes(n), notes(n), 0.74, 0.115, j * 0.085),
+    if (c.gate) {
+      const cry = id === "tide" ? "whale" : id === "midnight" ? "cat" : "rex";
+      sample(
+        "cries",
+        call[cry][0],
+        call[cry][1],
+        0.53,
+        id === "caldera" ? 0.51 : 0.68,
+        0,
+        "voices",
+        0.74,
       );
+      if (!departing) {
+        notes(motifs[id], 0.126, 0.14, "voices");
+        notes(motifs[id], 0.126, 0.043, "voices", 0.275);
+        duck(0.26, 1.04);
+      }
       return;
     }
-    const entry = species.get(id);
-    if (!entry) return;
-    if (id === "caldera") {
-      for (let j = 0; j < 8; j++)
-        tone(98 + j * 16, 44 + j, 0.882, 0.045, j * 0.04, "sawtooth", "voices");
-    } else if (entry.gate) {
-      const r = id === "midnight" ? 255 : id === "tide" ? 654 : 385;
-      [1, 1.5, 2, 2.5].forEach((n, j) =>
-        tone(
-          n * r,
-          n * r * (id === "tide" ? 1.38 : 1),
-          1.83,
-          0.174,
-          j * (id === "midnight" ? 0.23 : 0.081),
-          "sine",
-          "voices",
-        ),
-      );
-    } else {
-      const i = entry.slot,
-        base =
-          [465, 653, 263, 421, 167, 514, 373, 721][
-            Math.floor((i - 1) / 6) % 8
-          ] +
-          (i % 6) * 31;
-      for (let j = 0; j < (i % 3) + 2; j++)
-        tone(
-          base * (j % 2 ? 1.32 : 1),
-          base * (j === 1 ? 0.772 : 1.49),
-          0.202,
-          0.147,
-          0.099 * j,
-          i % 4 ? "sine" : "triangle",
+    const [a, b] = parts(id);
+    const pitch = unit(((c.slot * 5) % 9) - 4),
+      delay = departing ? 0 : b === "phone" ? 0.23 : b === "clock" ? 0.29 : 0;
+    if (!departing) {
+      if (b === "phone") notes([83, 78, 86, 83], 0.059, 0.065, "voices");
+      if (b === "clock") notes([90, 90], 0.134, 0.086, "voices");
+      if (b === "bolt") sample("crack", 1.4, 0.52, 0.68, 1.86, 0, "voices");
+      if (b === "cream" || b === "cloud")
+        sample(
+          "foley",
+          1.5,
+          0.68,
+          0.27,
+          b === "cream" ? 1.4 : 0.72,
+          0,
           "voices",
         );
+      if (b === "umbrella") sample("foley", 4.46, 0.4, 0.62, 1, 0, "voices");
+    }
+    const [at, len] = call[a];
+    sample(
+      "cries",
+      at,
+      len,
+      a === "crab" ? 0.88 : 0.47,
+      pitch,
+      delay,
+      "voices",
+      departing ? 0.36 : 1,
+    );
+    if (b in call && !departing) {
+      const [at2, len2] = call[b as Animal];
+      sample(
+        "cries",
+        at2,
+        len2,
+        0.41,
+        1.08 / pitch,
+        (len / pitch) * 0.8,
+        "voices",
+      );
     }
   }
+  function play(key: string) {
+    if (!ctx || silent(m) || document.hidden) return;
+    const [id, target] = key.split(":");
+    const t = now();
+    if (
+      t - (last[id] ?? -5) <
+      (id === "hit"
+        ? 0.083
+        : id === "boom"
+          ? 0.106
+          : id === "cue"
+            ? 0.22
+            : species.has(id)
+              ? 0.37
+              : 0.032)
+    )
+      return;
+    last[id] = t;
+    if (species.has(id)) {
+      voice(id);
+      return;
+    }
+    if (id.startsWith("mash")) {
+      const n = Number(id.slice(4)),
+        rate = unit(n - 6);
+      sample("foley", 5.993, 0.165, 0.23, rate);
+      tone(170 * rate, 84 * rate, 0.118, 0.16);
+      if (n >= 9) notes([62 + n], 0, 0.045);
+      return;
+    }
+    if (id.startsWith("perfect")) {
+      const rise = Number(id.slice(7) || 1) * 2;
+      notes([66 + rise, 70 + rise, 73 + rise], 0.052, 0.107);
+      sparkle(0.77, 0, 1 + rise * 0.027);
+      strike(true, 1.34, 0.67);
+      duck(0.57, 0.32);
+      return;
+    }
+    switch (id) {
+      case "click":
+        sample("foley", 0, 0.12, 0.19, 1 + Math.random() * 0.06);
+        break;
+      case "select":
+        sample("foley", 2.97, 0.19, 0.42);
+        tone(490, 980, 0.114, 0.082);
+        break;
+      case "motor":
+        sample("crack", 1.02, 1.45, 0.6, 0.97);
+        break;
+      case "alarm":
+        notes([79, 74, 79, 74], 0.152, 0.13);
+        break;
+      case "blast":
+        sample("crack", 3.32, 0.68, 0.89, 0.67);
+        strike(true, 0.72);
+        break;
+      case "drop":
+        sample("foley", 1.43, 1.18, 0.38, 0.94);
+        break;
+      case "cue":
+      case "opportunity":
+        notes([78, 85], 0.073, 0.071);
+        break;
+      case "hit":
+      case "boom":
+        strike(id === "boom", weight(target));
+        break;
+      case "parry":
+      case "break":
+        sample("crack", 3.475, 0.48, 0.82, id === "parry" ? 1.35 : 0.93);
+        notes([81, 88]);
+        break;
+      case "ko":
+        sample("foley", 4.48, 0.49, 0.64, 0.68, 0, "sfx", 0.45);
+        tone(530, 88, 0.61, 0.1);
+        voice(target, true);
+        break;
+      case "highlight":
+        notes([70, 77, 82, 89], 0.068);
+        sparkle(0.74, 0.1);
+        break;
+      case "tier":
+        notes([83], 0, 0.058);
+        break;
+      case "miss":
+        tone(188, 85, 0.25, 0.12);
+        sample("foley", 0, 0.12, 0.27, 0.55);
+        break;
+      case "start":
+        notes([52, 59, 64], 0.089);
+        strike(true, 1.2);
+        break;
+      case "win":
+        duck(0.12, 1.34);
+        sample("fanfare", 0, 2.23, 0.64);
+        break;
+      case "lose":
+        duck(0.36, 0.91);
+        notes([62, 57, 53], 0.196, 0.14);
+        sample("foley", 1.47, 0.82, 0.21, 0.67);
+        break;
+      case "medal":
+        notes([72, 76, 79, 83, 88], 0.109, 0.099);
+        sparkle(1, 0.3);
+        break;
+    }
+  }
+  function beginSequence(key: string) {
+    if (!ctx) return;
+    sequence = ctx.createGain();
+    sequence.connect(channels.sfx);
+    duck(0.45, 3.8);
+    if (key === "motor") play(key);
+    else {
+      sample("foley", 1.47, 1.03, 0.41, 1.21);
+      sample("crack", 1.08, 1.55, 0.67, 0.925);
+    }
+  }
+  function shell(event: string, star: number, id: string) {
+    if (!ctx || silent(m)) return;
+    switch (event) {
+      case "lock":
+        sample("foley", 0, 0.125, 0.53, 0.73);
+        break;
+      case "pulse":
+        tone(116, 41, 0.335, 0.34);
+        tone(102, 51, 0.19, 0.19, 0.155);
+        break;
+      case "crack":
+        sample("crack", 3.11, 0.38, 0.92);
+        if (id.includes("phone")) notes([71, 66, 74], 0.065, 0.079);
+        else if (id.includes("clock")) notes([80, 80], 0.136, 0.075);
+        else if (id.includes("rex") || id.includes("cat")) {
+          const a = id.includes("cat") ? "cat" : "rex";
+          sample("cries", call[a][0], 0.38, 0.26, 0.8, 0, "voices");
+        } else if (star >= 4 || id.includes("cream")) sparkle(0.52, 0, 1.51);
+        break;
+      case "hush":
+        if (sequence) fade(sequence, 0, 0.012);
+        fade(bed, 0, 0.018);
+        fade(breeze, 0, 0.018);
+        break;
+      case "burst":
+        if (sequence) fade(sequence, 1, 0.006);
+        fade(breeze, 1, 0.24);
+        sample("crack", 3.455, 0.53, 0.96, star === 5 ? 0.73 : 1);
+        strike(true, star >= 4 ? 0.82 : 1);
+        duck(0.22, 0.75);
+        break;
+      case "glow":
+        sparkle(star === 4 ? 1.4 : 0.82);
+        if (star === 4) notes([66, 71, 74, 78, 83], 0.08, 0.11);
+        else if (star === 5) {
+          sample("fanfare", 4, 3.43, 0.57, 1, 0, "score");
+          duck(0.08, 2.85);
+        } else notes([68, 71, 78], 0.09, 0.08);
+    }
+  }
+  function endSequence(completed: boolean) {
+    if (!ctx || !sequence) return;
+    fade(sequence, 0, 0.019);
+    sequence = undefined;
+    fade(breeze, 1, 0.12);
+    if (!completed || silent(m)) fade(bed, 1, 0.12);
+  }
   return {
-    unlock,
-    volume,
-    tick,
     play,
-    setScene,
+    volume,
+    unlock,
+    beginSequence,
+    shell,
+    endSequence,
+    setScene(next: Scene) {
+      scene = next;
+      if (started) score();
+    },
     hide() {
-      void c?.suspend();
+      if (ctx) void ctx.suspend().catch(() => {});
     },
     resume() {
-      if (c?.state === "suspended") void c.resume();
+      if (ctx) unlock();
     },
   };
 }

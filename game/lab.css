@@ -400,8 +400,284 @@ input {
 }
 .toggles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 100%;
 }
+.mixer,
+.sound-title,
+.lab-tools,
+.observed,
+.saved,
+.medals,
+.specimen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.mixer input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  height: 42px;
+  accent-color: #007e80;
+  cursor: pointer;
+}
+.mixer button {
+  font-size: 14px;
+  min-width: 94px;
+}
+.mixer output {
+  min-width: 3.5em;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: right;
+}
+.sound-title {
+  font-size: 14px;
+  color: var(--muted);
+}
+.quiet {
+  background: #183851eb;
+  color: #fff;
+}
+button.paper-link,
+.five,
+.note,
+.earned b {
+  background: #fff0c8;
+  color: #704116;
+}
+#notice {
+  position: fixed;
+  bottom: 12%;
+  border-radius: 26px;
+  background: #0a304dec;
+  color: white;
+  padding: 12px 18px;
+  pointer-events: none;
+  z-index: 20;
+}
+.preset,
+.repair,
+.specimen,
+.note,
+.five,
+.lesson,
+.transcript {
+  padding: 14px 16px;
+  border-radius: 17px;
+}
+.transcript,
+.specimen,
+.preset,
+.repair.fixed,
+.lesson {
+  background: #e2f6f1;
+  color: #085e64;
+}
+.preset,
+.repair {
+  font-size: 14px;
+}
+.preset .row {
+  margin-top: 9px;
+}
+.saved,
+.medals {
+  text-align: center;
+  font-size: 12px;
+}
+.saved {
+  padding-top: 8px;
+}
+.saved span,
+.medals span {
+  flex: 1;
+  min-width: 0;
+}
+.saved img {
+  display: block;
+  width: 100%;
+  height: 52px;
+  object-fit: contain;
+}
+.repair,
+.medals b {
+  background: #eef0f2;
+  color: #546678;
+}
+.repair p,
+.note p {
+  margin-top: 5px;
+}
+.medals b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 7px;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.five + .tiles .tile {
+  background: radial-gradient(ellipse at 50% 32%, #fff, #fff4ce 65%, #ffe7ac);
+  box-shadow:
+    inset 0 0 0 2px #ffe197,
+    inset 0 -4px #ffda85;
+}
+.medals .earned b {
+  background: linear-gradient(140deg, #fff3a2, #f5ad31);
+  box-shadow: inset 0 0 0 3px #dda038aa;
+  color: #634217;
+}
+.specimen {
+  justify-content: flex-start;
+  gap: 18px;
+}
+.specimen h3 {
+  margin: 4px 0;
+}
+.specimen img {
+  width: 28%;
+  max-height: 108px;
+  object-fit: contain;
+}
+.story {
+  white-space: pre-line;
+  line-height: 1.9;
+  color: var(--navy);
+  font-size: 16px;
+  padding: 0 4px;
+  user-select: text;
+}
+.note small,
+.note p {
+  color: #704116;
+}
+.ribbon {
+  background: linear-gradient(115deg, #ffe879, #fff9de, #ffe780);
+  color: #653d19;
+  font-size: 14px;
+  box-shadow: inset 0 0 0 2px #fac450;
+}
+main:not(.reduced) .ribbon {
+  animation: commemorate 0.74s ease-out;
+}
+@keyframes commemorate {
+  0% {
+    transform: scale(0.78);
+    opacity: 0.3;
+  }
+  55% {
+    transform: scale(1.055);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+#controls .lab-tools {
+  margin: -8px 0;
+  gap: 12px;
+}
+.lab-tools button {
+  padding: 0 4px;
+  background: none;
+  color: #006c72;
+  min-height: 44px;
+  font-size: 14px;
+}
+.lab-tools svg,
+.observed svg {
+  width: 18px;
+  height: 18px;
+}
+.observed button {
+  font-size: 14px;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+.observed .meta {
+  line-height: 1.5;
+  text-align: right;
+}
+#controls:before {
+  pointer-events: none;
+}
+#controls > * {
+  flex-shrink: 0;
+}
+@media (min-width: 841px) {
+  #controls {
+    justify-content: flex-start;
+  }
+  #controls > :first-child {
+    margin-top: auto;
+  }
+  #controls > :last-child {
+    margin-bottom: auto;
+  }
+}
+@media (max-width: 840px) {
+  header {
+    gap: 6px;
+  }
+  header .pill {
+    padding: 0 9px;
+  }
+  header .brand small {
+    display: none;
+  }
+  #controls .lab-tools {
+    margin: -9px 0;
+  }
+  #controls .lab-tools button {
+    font-size: 13px;
+  }
+  #hint b {
+    letter-spacing: 0;
+  }
+  .report .news,
+  .report .lesson {
+    font-size: 13px;
+    line-height: 1.44;
+  }
+  .report .lesson,
+  .report .news {
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 407px) {
+  header .brand svg {
+    display: none;
+  }
+  header .mark {
+    padding: 11px 10px;
+  }
+  header .pill {
+    font-size: 12px;
+    gap: 2px;
+    padding: 0 7px;
+  }
+  header .pill svg {
+    width: 17px;
+  }
+}
+@media (max-width: 355px) {
+  header .brand svg {
+    display: block;
+  }
+  header .brand > div {
+    display: none;
+  }
+  header .mark {
+    padding: 6px;
+  }
+  header .pill svg {
+    display: none;
+  }
+}
+
 .fallback {
   display: flex;
   gap: 4%;
@@ -594,6 +870,64 @@ input {
   }
   .pick {
     font-size: 12px;
+  }
+}
+@media (max-width: 840px) and (max-height: 740px) {
+  main.lab #controls,
+  main.report #controls,
+  main.reveal #controls,
+  main.detail #controls {
+    max-height: 65vh;
+    max-height: 65dvh;
+    gap: 6px;
+  }
+  #controls .lab-tools {
+    margin: -6px 0;
+  }
+  .lab .copy p,
+  .report .copy p,
+  .reveal .copy p {
+    line-height: 1.4;
+  }
+  .stats {
+    padding: 9px 11px;
+  }
+  .report .news,
+  .report .lesson {
+    padding: 4px 7px;
+  }
+  .detail .move {
+    padding: 6px 8px;
+  }
+  #hint b {
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+  .portrait img {
+    max-width: 44px;
+  }
+  .portrait {
+    padding: 4px 0;
+  }
+  .lab .portrait span small {
+    display: inline;
+    margin-left: 4px;
+  }
+  .lab .portrait {
+    font-size: 11px;
+  }
+}
+@media (max-width: 840px) and (max-height: 600px) {
+  main.lab .meter {
+    display: none;
+  }
+  main.report #hint,
+  main.detail #hint {
+    display: none;
+  }
+  .lab-tools button,
+  .observed button {
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
