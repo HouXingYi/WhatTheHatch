@@ -5,7 +5,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-const dir = "test-results/release";
+const current = process.argv.includes("--v2");
+const dir = current ? "test-results/v2/restore" : "test-results/release";
 mkdirSync(dir, { recursive: true });
 const chrome = process.env.CHROME_PATH
   ? { executablePath: process.env.CHROME_PATH }
@@ -23,9 +24,15 @@ try {
     page.setDefaultTimeout(7000);
     page.on("pageerror", (e) => errors.push(e.message));
     const slots = JSON.parse(
-      readFileSync("test-results/campaign-" + suffix + ".json", "utf8"),
+      readFileSync(
+        (current ? "test-results/v2/" : "test-results/campaign-") +
+          suffix +
+          ".json",
+        "utf8",
+      ),
     );
     await page.addInitScript((data) => {
+      window.writes = 0;
       window.xhs = {
         miniTool: {
           async getLaunchOptions() {
@@ -35,6 +42,7 @@ try {
             return { data: data[key] ?? null };
           },
           async setStorage({ key, data: value }) {
+            window.writes++;
             data[key] = value;
           },
         },
@@ -51,6 +59,22 @@ try {
     };
     await page.goto(pathToFileURL(resolve("dist/mini/index.html")).href);
     await page.locator("[data-do=replay]").waitFor();
+    // Starting and leaving a saved replay must be read-only in both engines.
+    const before = await page.evaluate(() => window.writes);
+    await tap("replay");
+    const leave = page.locator(
+      current
+        ? "#arena #matchTop [data-ui=exit]"
+        : "#arena #matchTop [data-a=exit]",
+    );
+    await leave.waitFor();
+    await page.waitForTimeout(900);
+    if (current && suffix === "save") {
+      await page.locator("[data-do=replay]").waitFor({ timeout: 105000 });
+    } else await leave.tap();
+    await page.locator("[data-do=replay]").waitFor();
+    assert.equal(await page.evaluate(() => window.writes), before);
+    assert.deepEqual(errors, []);
     if (suffix === "finale") {
       assert.match(
         await page.locator("h1").first().textContent(),

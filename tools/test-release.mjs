@@ -40,7 +40,7 @@ try {
   const tap = async (s) => button(s).last().tap();
   const battle = (s) =>
     p
-      .locator('[data-a="' + s + '"]')
+      .locator('[data-ui="' + s + '"]:visible')
       .first()
       .tap();
   const snap = async (name, delay = 200) => {
@@ -138,12 +138,12 @@ try {
   await snap("map");
   await tap("battle");
   await snap("lobby");
-  await battle("go");
+  await tap("launch");
   await p.waitForTimeout(2050);
   await snap("fight");
-  await battle("go");
+  await battle("pause");
   await p.locator("dialog[open]").waitFor();
-  await battle("close");
+  await battle("resume");
   await button("replay").waitFor({ timeout: 160000 });
   await snap("pay");
   const paid = await info();
