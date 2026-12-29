@@ -6,11 +6,13 @@
 
 ## 正式开发
 
-本次战斗改版在私有仓库的 `refactor/battle-counters` 分支开发，基线为 `dev` 上的 V1.1.1。请先看 [V2 海岛切磋验收](docs/海岛切磋-V2交付.md)、[80 只正式档案](docs/海岛切磋-80只正式档案.md) 和[平衡验证](docs/海岛切磋-平衡验证.md)。正式版以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。查看 [V1.1 试玩改动、对战实测和验证范围](docs/v1.1.md) 或 [V1.0 交付记录](docs/release.md)。
+核心版本由 `package.json` 管理。`main` 保留稳定代码，`dev` 集成开发。新动物、技能、QTE、物理和存档规则只维护一份。新渠道接入前先读[多平台开发与发布手册](docs/platforms.md)，送审包和版本对应关系见[发布台账](docs/releases/README.md)。
+
+请先看 [V2 海岛切磋验收](docs/海岛切磋-V2交付.md)、[80 只正式档案](docs/海岛切磋-80只正式档案.md) 和[平衡验证](docs/海岛切磋-平衡验证.md)。正式版以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。查看 [V1.1 试玩改动、对战实测和验证范围](docs/v1.1.md) 或 [V1.0 交付记录](docs/release.md)。
 
 - **从三颗蛋开始**　直接用支持 WebGL 的浏览器打开 [game/index.html](game/index.html)。首次点击「启动造物机」，可随时跳过。已有存档在设置中点「重看开场」。从 8 种生命里选一个，再搭配不同生命、物品或自然元素。孵满三种就可以上岛对战。进度存于当前浏览器和打开位置。
 - **快速看美术和试招**　构建后打开 [dist/gallery/index.html](dist/gallery/index.html)。点击图鉴查看 80 种造型，左右翻页，切换一至五星，轻触互动。点「看大招」播放特写和场内试招，可连续看下一只。四个首领都能直接挑战。鉴赏状态仅在本次打开期间有效。
-- **打包**　`npm run build` 生成 `dist/WhatTheHatch-browser.zip`、`dist/WhatTheHatch-gallery.zip` 和 `dist/WhatTheHatch-minitool.zip`。前两个解压后打开根目录的 index.html。小工具包使用容器接口，仍需创服及真机验收。当前未对外上传或发布。
+- **打包**　`npm run build` 生成 `dist/WhatTheHatch-browser.zip`、`dist/WhatTheHatch-gallery.zip` 和 `dist/WhatTheHatch-minitool.zip`。前两个解压后打开根目录的 index.html。小工具包依赖宿主。首发 1.0.0 已送审，当前构建是独立的本地候选。单独构建可用 `npm run build:web` 或 `npm run build:xhs`。构建和测试不会上传或发布。
 
 正式对战为「海岛切磋」。战前点头像查看我方或对方招式，从候补中比较属性、换人，也可随机组队。开局后奇兽自动冲撞。抓住亮起头像的限时机会，跟随提示等绿灯、合圈或连点。撞出界和耗光体力都能淘汰对手。详见[战斗实现与回归](src/combat/README.md)。以下 P2 和 P1 入口是独立历史样片，存档不互通。
 
