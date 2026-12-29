@@ -2,8 +2,18 @@ import { entries } from "./journalEntries";
 import { intro, honors, repairs } from "./island";
 import { silent, type Mixer } from "./mixer";
 import { materials, recipes, bosses, cards } from "../content";
-import { thumbnail } from "../creatures";
-import { skillInfo } from "../combat";
+import {
+  btn,
+  head,
+  photo,
+  profile,
+  deployment,
+  discoveryMove,
+  contributions,
+  warnings,
+  type SquadNav,
+} from "./squad";
+export { btn, head, roster } from "./squad";
 import {
   key,
   animals,
@@ -25,16 +35,6 @@ export const escapeText = (str: string) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-export const btn = (act: string, label: string, cls = "", disabled = false) =>
-  '<button data-do="' +
-  act +
-  '" class="' +
-  cls +
-  '" ' +
-  (disabled ? "disabled" : "") +
-  ">" +
-  label +
-  "</button>";
 export const title = (tag: string, name: string, desc = "") =>
   '<div class="copy"><small>' +
   tag +
@@ -47,18 +47,8 @@ const row = (...buttons: string[]) =>
   '<div class="row">' + buttons.join("") + "</div>";
 const primary = (act: string, label: string, disabled = false) =>
   btn(act, label + " " + icon("arrow"), "action", disabled);
-export const head = (name: string) =>
-  '<div class="sheet-title"><h2>' +
-  name +
-  "</h2>" +
-  btn("close", icon("close")) +
-  "</div>";
 const stars = (n: number) =>
   '<strong class="rare">' + "★".repeat(n) + "</strong>";
-const photo = (id: string, star = 1) =>
-  '<img alt="" loading="lazy" draggable="false" src="' +
-  thumbnail(id, star) +
-  '">';
 const badge = (s: Save, id: string) =>
   "<span>" +
   card(id).name +
@@ -79,8 +69,9 @@ export type Page =
   | "reveal"
   | "detail"
   | "map"
+  | "squad"
   | "report";
-export type Nav = {
+export type Nav = SquadNav & {
   page: Page;
   id: string;
   a: Animal;
@@ -107,6 +98,17 @@ export function top(s: Save, v: Nav, m: Mixer) {
       btn("skipIntro", "跳过")
     );
   const { page } = v;
+  if (page === "squad") {
+    const name = v.arena === "wild" ? "海岛切磋" : labSites[v.arena];
+    return (
+      btn("back", icon("back") + "路线") +
+      "<h1>" +
+      name +
+      "</h1>" +
+      audio +
+      btn("settings", icon("tune") + '<span class="sr">设置</span>')
+    );
+  }
   const home = page === "lab" || (page === "mix" && s.team.length < 3);
   const back =
     page === "shell"
@@ -257,7 +259,13 @@ function laboratory(s: Save) {
     ) +
     primary(
       "map",
-      matched ? "神兽现身 · 出发" : s.eggs ? "出发对战" : "去野外找蛋",
+      matched
+        ? "神兽现身 · 出发"
+        : !s.fights
+          ? "组队出发"
+          : s.eggs
+            ? "出海切磋"
+            : "去野外找蛋",
     )
   );
 }
@@ -278,10 +286,14 @@ function reveal(s: Save) {
     (!p.old && gate
       ? '<p class="news">' + labSites[gate.id] + " 有新的动静！</p>"
       : "") +
+    discoveryMove(p.id) +
     row(
+      btn("look:" + p.id, "详情"),
       btn("touch", "逗一逗"),
-      btn("journal", "观察记录", "paper-link"),
-      btn("share", "档案卡"),
+      btn("journal", "手记", "paper-link"),
+      s.team.includes(p.id)
+        ? btn("share", "档案卡")
+        : btn("roster", "换上场", "sea"),
     ) +
     (s.team.length < 3
       ? primary("next", "继续孵化")
@@ -289,7 +301,13 @@ function reveal(s: Save) {
           btn("next", "回研究所", "sea"),
           btn(
             s.eggs ? "more" : "go",
-            s.eggs ? "再孵一个" : gate ? "前往探索" : "去找蛋",
+            s.eggs
+              ? "再孵一个"
+              : gate
+                ? "前往探索"
+                : !s.fights
+                  ? "组队出发"
+                  : "去找蛋",
             "action",
           ),
         ))
@@ -362,35 +380,24 @@ export function album(s: Save, filter: string) {
     "</div>"
   );
 }
-export function roster(s: Save, id: string) {
-  const old = s.team.find(isBoss);
-  return (
-    head("让" + card(id).name + "替换谁？") +
-    s.team
-      .map((o) =>
-        btn(
-          "swap:" + o,
-          photo(o, s.book[o].star) + badge(s, o),
-          "slot",
-          isBoss(id) && !!old && !isBoss(o),
-        ),
-      )
-      .join("") +
-    "<p>每队最多一只神兽。也可以在战斗前调整站位。</p>"
-  );
-}
-function detail(s: Save, id: string) {
-  const c = card(id),
+function detail(s: Save, v: Nav) {
+  const id = v.id,
     f = s.book[id],
-    sk = skillInfo(id);
+    rival = !!v.scout || !f,
+    playing = s.team.includes(id);
+  const main = profile(s, id, rival, rival && v.arena === id);
+  if (rival)
+    return (
+      main +
+      '<div class="row profile-actions">' +
+      (f ? btn("journal", icon("book") + "研究员手记", "paper-link") : "") +
+      btn("back", icon("back") + "回到组队", "sea") +
+      "</div>"
+    );
   return (
-    title(
-      c.pair + "　/　" + (c.gate ? "神兽" : f.star + " ★"),
-      c.name,
-      c.idea,
-    ) +
+    main +
     '<div class="observed">' +
-    btn("journal", icon("book") + "观察记录", "paper-link") +
+    btn("journal", icon("book") + "研究员手记", "paper-link") +
     '<p class="meta">' +
     new Date(f.found).toLocaleDateString() +
     " 发现　" +
@@ -400,34 +407,28 @@ function detail(s: Save, id: string) {
     " 胜　" +
     (f.count > 1 ? "孵化 " + f.count + " 次" : "") +
     "</p></div>" +
-    btn(
-      "preview",
-      "<span><b>" +
-        c.move +
-        "</b>　" +
-        sk.kind +
-        "<small>" +
-        sk.description +
-        "</small></span>" +
-        icon("play"),
-      "move",
-    ) +
-    row(
-      btn("like", f.liked ? "♥ 已收藏" : "♡ 收藏"),
-      btn("share", "档案卡"),
-      btn(
-        "roster",
-        s.team.includes(id) ? "已在队伍" : "换入队伍",
-        "sea",
-        s.team.includes(id),
-      ),
-    ) +
     row(
       btn("touch", "互动"),
       btn("spin", "转面"),
       btn("show", "登场"),
-      btn("skill", "绝招"),
-    )
+      btn("skill", "摆造型"),
+    ) +
+    '<div class="row profile-actions">' +
+    btn("like", f.liked ? "♥ 已收藏" : "♡ 收藏") +
+    btn("share", "档案卡") +
+    (playing && v.fromSquad && Object.keys(s.book).length > 3
+      ? btn("findReserve", "找替补", "sea")
+      : btn(
+          "roster",
+          playing
+            ? "已在队伍"
+            : v.fromSquad && v.picked
+              ? "换人对比"
+              : "换上场",
+          "sea",
+          playing,
+        )) +
+    "</div>"
   );
 }
 function map(s: Save, v: Nav) {
@@ -440,9 +441,9 @@ function map(s: Save, v: Nav) {
       ? "再发现 " + (g.count - count) + " 种奇兽，才能进入这片栖息地。"
       : (s.book[id] ? repairs[id].part + "已修复。" : repairs[id].clue) +
         " " +
-        g.mechanic
+        warnings[id]
     : !s.fights
-      ? "把对手撞出擂台或耗尽体力，赢回两颗蛋。失利也有蛋壳，两片合一颗蛋。"
+      ? "把对手撞出界或耗光它的体力，赢回两颗蛋。失利也能捡到蛋壳，两片合一颗蛋。"
       : "胜利回收两颗蛋。失利或平局带回一片蛋壳，两片自动合蛋。";
   return (
     title(
@@ -519,18 +520,24 @@ function report(s: Save) {
     '<div class="stats">' +
     [
       b.seconds.toFixed(1) + " 秒",
-      b.knockouts + b.ringOuts + " 淘汰",
+      b.ringOuts + " 出界",
+      b.knockouts + " 体力耗尽",
       b.grades.filter((x) => x === 4).length + " 完美",
     ]
       .map((n) => "<b>" + n + "</b>")
       .join("") +
     "</div>" +
+    contributions(b) +
     (p.joined
       ? btn("recruit", "带" + card(id!).name + "入队", "sea")
       : need
         ? btn("challenge", "去挑战" + need.name, "sea")
         : "") +
-    row(btn("replay", "战斗回放"), btn("again", "再来一局")) +
+    row(
+      btn("replay", "看回放"),
+      btn("regroup", "换队"),
+      btn("again", "原队再战", "sea"),
+    ) +
     row(
       btn("next", "回研究所"),
       btn(s.eggs ? "more" : "go", s.eggs ? "去孵蛋" : "去野外找蛋", "action"),
@@ -611,7 +618,7 @@ export function repairsLog(s: Save) {
 export function teams(s: Save) {
   return (
     head("常用队伍") +
-    "<p>保存当前三名队员和上一次出战站位。换入后可在战前微调位置。</p>" +
+    "<p>把喜欢的三只伙伴存到一起，下次就能一键换回。</p>" +
     [0, 1, 2]
       .map((i) => {
         const group = s.presets?.[i];
@@ -690,7 +697,7 @@ export function settings(s: Save, m: Mixer) {
       btn("reduce", "减少动态 · " + (s.reduced ? "开" : "关")),
       btn("rewatch", "重看开场"),
     ) +
-    "<p>V1.1.1　·　档案仅保存在当前设备。星级只影响外观。</p>" +
+    "<p>V2.0　·　档案仅保存在当前设备。星级只影响外观。</p>" +
     primary("apply", "保存设置")
   );
 }
@@ -707,9 +714,11 @@ export function panel(s: Save, v: Nav) {
     case "reveal":
       return reveal(s);
     case "detail":
-      return detail(s, v.id);
+      return detail(s, v);
     case "map":
       return map(s, v);
+    case "squad":
+      return deployment(s, v);
     case "report":
       return report(s);
   }

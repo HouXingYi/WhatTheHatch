@@ -21,7 +21,8 @@ writeFileSync(
 buildSync({
   stdin: {
     contents: `
- import {createCombat,skillInfo,validRecording} from "./src/combat"
+ import {createSession as createCombat,description as skillInfo} from "./src/combat/runtime.js"
+ import {validRecording} from "./src/combat/input"
  import {cards} from "./src/content"
  import {opponents,squadFor} from "./src/combat/profiles"
  const team=["croc-phone","octo-umbrella","clock-panda"]

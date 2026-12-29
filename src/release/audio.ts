@@ -1,3 +1,4 @@
+import { performSignature } from "./skillSounds";
 import lagoon from "../../assets/sound/lagoon.mp3";
 import giant from "../../assets/sound/giant.mp3";
 import rally from "../../assets/sound/rally.mp3";
@@ -367,6 +368,14 @@ export function sound(m: Mixer) {
       return;
     }
     switch (id) {
+      case "cast": {
+        const actor = species.get(target);
+        if (actor) {
+          duck(actor.gate ? 0.48 : 0.7, 0.36);
+          performSignature(actor.slot, sample, notes);
+        }
+        break;
+      }
       case "click":
         sample("foley", 0, 0.12, 0.19, 1 + Math.random() * 0.06);
         break;

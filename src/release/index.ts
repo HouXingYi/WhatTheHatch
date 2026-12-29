@@ -3,6 +3,7 @@ declare const EXHIBIT: boolean;
 import { recipes } from "../content";
 import { pose } from "../creatures";
 import { createCombat } from "../combat";
+import { encounter, sampleTeam } from "../combat/encounter";
 import {
   gates,
   discoveries,
@@ -194,7 +195,7 @@ async function boot() {
     sound: music.play,
     muted: () => silent(mixing),
     toggleMute,
-    reduceMotion: () => s.reduced,
+    reduceMotion: () => s.reduced || systemReduced.matches,
     finish(report) {
       leaveBattle();
       const now = Date.now();
@@ -209,7 +210,9 @@ async function boot() {
     },
     exit() {
       leaveBattle();
+      if (v.page === "detail" || v.page === "reveal") return;
       refresh();
+      if (v.page === "squad") restoreScroll();
     },
   });
   function leaveBattle() {
@@ -218,7 +221,40 @@ async function boot() {
     main.hidden = false;
     music.setScene("lab");
   }
+  let roundSeed = 0,
+    benchTop = 0,
+    jobsLeft = 0;
+  function beginSquad(rematch = false) {
+    roundSeed = random();
+    if (!rematch || !v.foes?.length)
+      v.foes = encounter(
+        roundSeed,
+        !s.fights,
+        v.arena === "wild" ? undefined : v.arena,
+      );
+    v.previous = v.picked = undefined;
+    v.job = "all";
+    jobsLeft = benchTop = 0;
+    squad();
+  }
+  function rememberScroll() {
+    benchTop = document.querySelector(".team-bench")?.scrollTop || 0;
+    jobsLeft = document.querySelector(".team-jobs")?.scrollLeft || 0;
+  }
+  function restoreScroll() {
+    const bench = document.querySelector(".team-bench"),
+      jobs = document.querySelector(".team-jobs");
+    if (bench) bench.scrollTop = benchTop;
+    if (jobs) jobs.scrollLeft = jobsLeft;
+  }
+  function squad() {
+    v.id = "";
+    v.scout = false;
+    show("squad");
+    restoreScroll();
+  }
   function enter(kind: "play" | "preview" | "replay") {
+    if (v.page === "squad") rememberScroll();
     view.release();
     main.hidden = true;
     arena.hidden = false;
@@ -229,8 +265,15 @@ async function boot() {
         : boss;
     music.setScene(battleBoss && kind !== "preview" ? "boss" : "fight");
     try {
-      if (kind === "preview") fight.preview(v.id, s.book[v.id].star);
-      else if (kind === "replay" && s.pending?.type === "report")
+      if (kind === "preview") {
+        const stars: Record<string, number> = {};
+        for (const id of Object.keys(s.book)) stars[id] = s.book[id].star;
+        fight.preview(
+          v.id,
+          v.scout ? 1 : stars[v.id] || 1,
+          v.scout ? {} : stars,
+        );
+      } else if (kind === "replay" && s.pending?.type === "report")
         fight.replay(s.pending.battle.record);
       else if (kind === "play") {
         const stars: Record<string, number> = {};
@@ -239,8 +282,8 @@ async function boot() {
           team: s.team.slice(),
           stars,
           boss,
-          seed: random(),
-          positions: s.positions,
+          seed: roundSeed,
+          foes: v.foes?.slice(),
           first: !s.fights,
         });
       }
@@ -280,7 +323,7 @@ async function boot() {
   }
   function refresh() {
     const scene =
-      v.page === "map"
+      v.page === "map" || v.page === "squad"
         ? v.arena === "wild"
           ? "island"
           : v.arena
@@ -293,7 +336,9 @@ async function boot() {
       v.page + (s.reduced || systemReduced.matches ? " reduced" : "");
     el("#controls").innerHTML =
       panel(s, v) +
-      (EXHIBIT && v.page === "detail" ? samples(v.id, s.book[v.id].star) : "");
+      (EXHIBIT && v.page === "detail" && !v.scout
+        ? samples(v.id, s.book[v.id]?.star || 1)
+        : "");
     if (EXHIBIT && v.page === "lab")
       el("#controls .copy").innerHTML =
         "<small>美术鉴赏　/　独立临时档案</small><h1>全员到齐！</h1><p>图鉴中可转面、切星和试招。四处神兽栖息地都已开放。</p>";
@@ -371,7 +416,10 @@ async function boot() {
     v.id = available(s, v.arena) ? v.arena : "";
     show("map");
   }
-  function look(id: string) {
+  function look(id: string, scout = false) {
+    if (v.page === "squad") rememberScroll();
+    v.fromSquad = v.page === "squad";
+    v.scout = scout;
     v.album = !!modal.querySelector(".album");
     if (v.album) {
       albumOffset = el(".tiles").scrollTop;
@@ -388,10 +436,14 @@ async function boot() {
   }
   function back() {
     if (v.page === "detail") {
-      if (origin === "map") map(v.arena);
+      v.scout = false;
+      if (origin === "squad") squad();
+      else if (origin === "reveal" && s.pending?.type === "egg") result();
+      else if (origin === "map") map(v.arena);
       else lab();
       if (v.album) book();
-    } else lab();
+    } else if (v.page === "squad") map(v.arena);
+    else lab();
   }
   function acknowledge(action: string) {
     const p = s.pending;
@@ -407,9 +459,13 @@ async function boot() {
         delete n.pending;
       },
       () => {
-        if (action === "again") {
-          map(v.arena);
-          enter("play");
+        if (
+          (action === "again" || action === "regroup") &&
+          p.type === "report"
+        ) {
+          v.foes = p.battle.record.foes.slice();
+          beginSquad(true);
+          if (action === "again") enter("play");
         } else if (action === "challenge") map();
         else if (action === "go")
           map(
@@ -503,10 +559,17 @@ async function boot() {
       case "storeTeam":
       case "loadTeam": {
         const load = name === "loadTeam";
+        const previous = s.team.slice();
+        if (v.page === "squad") rememberScroll();
         save(
           (n) => preset(n, Number(arg), load),
           () => {
+            if (load) {
+              v.picked = undefined;
+              v.previous = previous;
+            }
             refresh();
+            if (v.page === "squad") restoreScroll();
             if (!load) dialog(teams(s));
             toast("队伍 " + (Number(arg) + 1) + (load ? " 已换入" : " 已保存"));
           },
@@ -610,10 +673,14 @@ async function boot() {
       case "next":
       case "more":
       case "go":
+      case "regroup":
       case "again":
       case "challenge":
       case "recruit":
         acknowledge(name);
+        break;
+      case "scout":
+        look(arg, true);
         break;
       case "look":
         look(arg);
@@ -629,19 +696,74 @@ async function boot() {
         v.filter = arg;
         book();
         break;
-      case "roster":
-        dialog(roster(s, item));
+      case "findReserve":
+        v.picked = item;
+        v.job = "all";
+        benchTop = jobsLeft = 0;
+        squad();
         break;
-      case "swap":
+      case "cancelFind":
+        v.picked = undefined;
+        rememberScroll();
+        squad();
+        break;
+      case "roster":
+        dialog(
+          roster(
+            s,
+            item,
+            v.fromSquad && v.page === "detail" ? v.picked : undefined,
+          ),
+        );
+        break;
+      case "compare":
+        dialog(roster(s, item, arg));
+        break;
+      case "job":
+        rememberScroll();
+        benchTop = 0;
+        v.job = arg || "all";
+        refresh();
+        restoreScroll();
+        break;
+      case "shuffle":
+      case "undoTeam": {
+        rememberScroll();
+        const previous = s.team.slice();
+        const draw =
+          name === "shuffle"
+            ? sampleTeam(Object.keys(s.book), random())
+            : v.previous;
+        if (!draw) break;
+        save(
+          (n) => lineup(n, draw),
+          () => {
+            v.picked = undefined;
+            v.previous = name === "shuffle" ? previous : undefined;
+            squad();
+          },
+        );
+        break;
+      }
+      case "swap": {
+        const previous = s.team.slice();
         save(
           (n) =>
             lineup(
               n,
               n.team.map((id) => (id === arg ? item : id)),
             ),
-          refresh,
+          () => {
+            if (v.page === "detail" && origin === "squad") {
+              v.picked = undefined;
+              v.previous = previous;
+              squad();
+            } else refresh();
+            toast(card(item).name + " 已上场");
+          },
         );
         break;
+      }
       case "like":
         save((n) => {
           n.book[item].liked = !n.book[item].liked;
@@ -674,6 +796,9 @@ async function boot() {
         act(name);
         break;
       case "battle":
+        beginSquad();
+        break;
+      case "launch":
         enter("play");
         break;
       case "preview":
@@ -729,6 +854,7 @@ async function boot() {
       close();
   });
   function draw(dt: number) {
+    if (v.page === "squad") return;
     const [yaw, pitch, zoom] = camera.frame(dt);
     view.clear(time, s.reduced || systemReduced.matches);
     switch (v.page) {
@@ -775,7 +901,9 @@ async function boot() {
           v.id,
           v.page === "reveal" && s.pending?.type === "egg"
             ? s.pending.star
-            : s.book[v.id].star,
+            : v.scout
+              ? 1
+              : s.book[v.id]?.star || 1,
           yaw,
           pitch,
           zoom,

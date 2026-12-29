@@ -1,3 +1,4 @@
+import { assetsFor } from "./assets.mjs";
 import { buildSync } from "esbuild";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -14,19 +15,7 @@ buildSync({
 const { cards } = await import("../dist/content.mjs");
 const ids = cards.map((c) => c.id);
 assert.equal(new Set(ids).size, 80);
-const assets = [
-  "index.html",
-  "game.css",
-  "lab.css",
-  ...["caldera", "tide", "midnight", "eclipse", "island", "lab"].map(
-    (x) => "art/" + x + ".webp",
-  ),
-  ...cards.flatMap((c) =>
-    (c.gate ? [1] : [1, 2, 3, 4, 5]).map(
-      (star) => "art/thumb/" + c.id + (star === 1 ? "" : "-" + star) + ".webp",
-    ),
-  ),
-];
+const assets = assetsFor(cards);
 for (const name of ["browser", "minitool", "gallery"]) {
   const mini = name === "minitool",
     exhibit = name === "gallery";

@@ -141,7 +141,7 @@ try {
   assert(results.muted < 0.0001);
   await tap("mute");
   await tap("settings");
-  assert.match(await p.locator("article").innerText(), /V1\.1\.1/);
+  assert.match(await p.locator("article").innerText(), /V2\.0/);
   const range = p.locator("[data-level=score]");
   await range.press("Home");
   await range.press("ArrowRight");
@@ -227,17 +227,17 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await tap("map");
   await tap("battle");
-  const mute = p.locator('#matchTop [data-a="mute"]');
+  const mute = p.locator('#matchTop [data-ui="mute"]');
   assert.equal(await p.locator("[data-a^=toggle]").count(), 0);
-  await p.locator('[data-a="go"]').tap();
+  await tap("launch");
   await checkViewport(p, true);
   await mute.tap();
   await p.waitForTimeout(300);
   assert((await p.evaluate(() => window.level())) < 0.0001);
   await snap("fight");
-  await p.locator('[data-a="go"]').tap();
-  await p.locator('#sheet [data-a="mute"]').tap();
-  await p.locator('[data-a="close"]').first().tap();
+  await p.locator('[data-ui="pause"]').tap();
+  await p.locator('#sheet [data-ui="mute"]').tap();
+  await p.locator('[data-ui="resume"]').first().tap();
   await p.waitForFunction(() => window.level() > 0.001);
   results.battle = await p.evaluate(() => window.level());
   await mute.tap();
@@ -285,11 +285,15 @@ try {
   await g.tap("area:midnight");
   await g.snap("boss", 1600);
   await g.tap("battle");
+  await g.tap("launch");
   await g.p.waitForFunction(() => window.durations.length >= 7);
-  await g.p.locator("[data-a=exit]").tap();
+  await g.p.locator("[data-ui=pause]").tap();
+  await g.p.locator("[data-ui=exit]").tap();
+  await g.tap("back");
   await checkViewport(g.p);
   await g.tap("area:wild");
   await g.tap("battle");
+  await g.tap("launch");
   await g.p.waitForFunction(() => window.durations.length === 8);
   results.seconds = await g.p.evaluate(() =>
     window.durations.sort((a, b) => a - b),
@@ -308,7 +312,7 @@ try {
   assert.deepEqual(errors, []);
   writeFileSync(out + "/ui.json", JSON.stringify(results, null, 2));
   console.log(
-    "V1.1 audio, intro, hatch, journal, teams, battle controls, gallery and reduced motion passed",
+    "V2.0 audio, intro, hatch, journal, teams, battle controls, gallery and reduced motion passed",
     results,
   );
 } finally {

@@ -102,9 +102,9 @@ async function signal(stage) {
       const arena = document.querySelector("#arena");
       if (arena.hidden) return "ended";
       const ui = arena.shadowRoot;
-      const cue = ui.querySelector("#cue"),
+      const cue = ui.querySelector("#buttons .available"),
         pad = ui.querySelector("#actionPad");
-      if (!cue.hidden && !cue.disabled) return "cue";
+      if (cue && !cue.disabled) return "cue";
       if (stage === "action" && !pad.hidden) {
         if (pad.classList.contains("mash")) return "mash";
         if (pad.classList.contains("match")) return "tap";
@@ -121,13 +121,27 @@ async function signal(stage) {
 }
 
 async function play(battle) {
-  const cue = page.locator("#cue");
+  const cue = page.locator("#buttons .available");
   const deadline = Date.now() + 130000;
   while (Date.now() < deadline) {
     if ((await signal("cue")) === "ended") return;
-    if (!(await cue.isVisible())) continue;
-    const text = await cue.innerText();
-    await cue.tap({ timeout: 3000 });
+    // A fighter can cross the rim between lighting up and receiving a tap.
+    // Sample once per frame, never retry a previous touch over the result screen.
+    const point = await cue.evaluateAll((nodes) => {
+      const button = nodes[0];
+      if (!button || button.disabled) return null;
+      const r = button.getBoundingClientRect();
+      return r.width > 0
+        ? {
+            x: r.x + r.width / 2,
+            y: r.y + r.height / 2,
+            text: button.innerText,
+          }
+        : null;
+    });
+    if (!point) continue;
+    const { text } = point;
+    await page.touchscreen.tap(point.x, point.y);
     const type = await signal("action");
     if (type === "ended") return;
     if (type === "cue") continue;
@@ -147,6 +161,7 @@ async function play(battle) {
       // The arena accepts taps anywhere on the field, including its center.
       await page.touchscreen.tap(battle.point.x, battle.point.y);
     }
+    if ((await signal("launched")) === "ended") return;
     const grade = page.locator("#grade");
     if (await grade.isVisible()) {
       const label = await grade.innerText();
@@ -179,18 +194,18 @@ async function fight(isBoss) {
   run.battles.push(battle);
   if (id === 1 || isBoss) await shot("map-" + id);
   await tap("battle");
-  const go = page.locator('[data-a="go"]');
+  const go = control("launch");
   await go.waitFor();
-  assert.equal(await page.locator("#slots img").count(), 3);
-  battle.lineup = await page.locator("#slots .who b").allInnerTexts();
+  assert.equal(await page.locator(".partners .cast-member img").count(), 3);
+  battle.lineup = await page.locator(".partners .cast-name b").allInnerTexts();
   assert.deepEqual(
     battle.lineup,
     run.eggs.slice(0, 3).map(({ name }) => name),
   );
-  const box = await page.locator("#field").boundingBox();
-  battle.point = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.5 };
   if (id === 1 || isBoss) await shot("lobby-" + id);
   await go.tap();
+  const box = await page.locator("#field").boundingBox();
+  battle.point = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.5 };
   await play(battle);
   await control("replay").waitFor();
   battle.result = await copy();

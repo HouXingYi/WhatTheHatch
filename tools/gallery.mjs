@@ -51,7 +51,7 @@ try {
       .tap();
   const game = (key) =>
     page
-      .locator('[data-a="' + key + '"]')
+      .locator('[data-ui="' + key + '"]:visible')
       .first()
       .tap();
   const snap = async (name, ms = 1000) => {
@@ -73,11 +73,17 @@ try {
     await snap(id, 1920);
     await tap("skill");
     await snap(id + "-skill", 1080);
-    await tap("guide:" + id);
+    await tap("back");
+    await tap("close");
+    await tap("map");
+    await tap("area:" + id);
     await snap(id + "-map", 1850);
     await tap("battle");
-    await snap(id + "-field", 300);
+    await tap("launch");
+    await snap(id + "-field", 1780);
+    await game("pause");
     await game("exit");
+    await tap("back");
     await tap("lab");
     await tap("album");
   }
@@ -103,11 +109,13 @@ try {
     await tap("close");
     await tap("map");
     await tap("battle");
-    await game("go");
+    await tap("launch");
     await page.waitForTimeout(1020);
-    await game("go");
-    await game("reset");
+    await game("pause");
+    await game("restart");
+    await game("pause");
     await game("exit");
+    await tap("back");
     await tap("lab");
     assert.deepEqual(errors, []);
     if (i % 5 === 0 || i === runs) {
