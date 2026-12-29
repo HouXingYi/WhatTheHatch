@@ -6,13 +6,15 @@
 
 ## 正式开发
 
-开发位于私有仓库的 `dev` 分支。正式版以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。查看 [V1.1 试玩改动、对战实测和验证范围](docs/v1.1.md) 或 [V1.0 交付记录](docs/release.md)。
+本次战斗改版在私有仓库的 `refactor/battle-counters` 分支开发，基线为 `dev` 上的 V1.1.1。请先看 [V2 海岛切磋验收](docs/海岛切磋-V2交付.md)、[80 只正式档案](docs/海岛切磋-80只正式档案.md) 和[平衡验证](docs/海岛切磋-平衡验证.md)。正式版以[交接后决策](docs/decisions.md)和[工程约定](docs/engineering.md)为准。查看 [V1.1 试玩改动、对战实测和验证范围](docs/v1.1.md) 或 [V1.0 交付记录](docs/release.md)。
 
 - **从三颗蛋开始**　直接用支持 WebGL 的浏览器打开 [game/index.html](game/index.html)。首次点击「启动造物机」，可随时跳过。已有存档在设置中点「重看开场」。从 8 种生命里选一个，再搭配不同生命、物品或自然元素。孵满三种就可以上岛对战。进度存于当前浏览器和打开位置。
-- **快速看美术和试招**　构建后打开 [dist/gallery/index.html](dist/gallery/index.html)。点击图鉴查看 80 种造型，左右翻页，切换一至五星，轻触互动。点技能说明进入单招练习。四个首领都能直接挑战。鉴赏状态仅在本次打开期间有效。
+- **快速看美术和试招**　构建后打开 [dist/gallery/index.html](dist/gallery/index.html)。点击图鉴查看 80 种造型，左右翻页，切换一至五星，轻触互动。点「看大招」播放特写和场内试招，可连续看下一只。四个首领都能直接挑战。鉴赏状态仅在本次打开期间有效。
 - **打包**　`npm run build` 生成 `dist/WhatTheHatch-browser.zip`、`dist/WhatTheHatch-gallery.zip` 和 `dist/WhatTheHatch-minitool.zip`。前两个解压后打开根目录的 index.html。小工具包使用容器接口，仍需创服及真机验收。当前未对外上传或发布。
 
-正式对战沿用第 19 版的云顶大乱斗。点击高亮头像或主动选招，按提示变绿点、合圈或连点。战前可拖动位置或换队员。详见[战斗实现与回归](src/combat/README.md)。以下 P2 和 P1 入口是独立历史样片，存档不互通。
+正式对战为「海岛切磋」。战前点头像查看我方或对方招式，从候补中比较属性、换人，也可随机组队。开局后奇兽自动冲撞。抓住亮起头像的限时机会，跟随提示等绿灯、合圈或连点。撞出界和耗光体力都能淘汰对手。详见[战斗实现与回归](src/combat/README.md)。以下 P2 和 P1 入口是独立历史样片，存档不互通。
+
+构建后用 `npm run play` 启动本机试玩。要同时开放给同一路由器的手机，在命令后加 `-- 本机局域网IPv4`。终端会打印正式入口和独立的鉴赏入口。端口固定为 8765，服务只提供发布清单内的文件。
 
 ## P2 可玩切片
 
@@ -33,14 +35,14 @@ npm ci
 npm test
 npm run combat
 npm run balance
-node tools/combat.mjs 1200 --compare
+node tools/field-sim.mjs 2400 621238
 npm run journey
 npm run stress
 npm run bench -- --round
 npm run bench:p2
 ```
 
-`npm test` 执行类型、格式、配方覆盖、经济和切片测试，重建各阶段的包，再跑旧版对战对照、短版全图鉴模拟、离线触屏与容器模拟回归。V1.1 同时检查观察记录、旧档读取、三组预设、音频输出及静音。详见[测试矩阵](docs/v1.1.md)。`npm run art` 仅在修改场景原稿或模型后重生成场景和各档头像。`npm run bench:p2` 采样神兽鉴赏页并导出对照截图。`npm run bench` 采样 P1 首孵、模型和六只同屏，附加 --round 再打一次完整的实时样片普通战。临时记录在 test-results，留档样本见 docs/evidence。编辑 src 后可单独运行 `npm run format` 与 `npm run build`。
+`npm test` 执行类型、格式、配方覆盖、经济和切片测试，重建各阶段的包，再跑旧版对战对照、V2 技能与组队检查、新旧回放、全图鉴模拟、离线触屏与容器模拟回归。`npm run combat` 额外覆盖 6,400 组同时施放、每只技能的多帧演出和 80 次完整预览。`npm run balance` 默认使用较小样本，上方的 2,400 组命令可复现交付报告。V1.1 同时检查观察记录、旧档读取、三组预设、音频输出及静音。详见[测试矩阵](docs/v1.1.md)。`npm run art` 仅在修改场景原稿或模型后重生成场景和各档头像。`npm run bench:p2` 采样神兽鉴赏页并导出对照截图。`npm run bench` 采样 P1 首孵、模型和六只同屏，附加 --round 再打一次完整的实时样片普通战。临时记录在 test-results，留档样本见 docs/evidence。编辑 src 后可单独运行 `npm run format` 与 `npm run build`。
 
 构建输出 dist/WhatTheHatch-P2.zip 和 dist/WhatTheHatch-P1-review.zip 供浏览器解压试玩和审稿。dist/probe.zip 仅是小工具能力验证包，未在创服或手机通过验收。
 
