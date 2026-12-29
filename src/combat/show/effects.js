@@ -342,6 +342,20 @@ export function createShow(api) {
         else if (n === 0) facing += 0.75 * sin(8 * time);
         else if (n === 6) stretch += 0.1 * effort;
       }
+      if (p.boss && p.braced > w.t) {
+        const weight = clamp((p.braced - w.t) * 4);
+        if (!options.reduced) {
+          stretch -= 0.16 * weight;
+          lean *= 1 - 0.72 * weight;
+          scale *= 1 + 0.06 * weight;
+          h = p.z + (h - p.z) * (1 - 0.72 * weight);
+        }
+        if (!p.winding) {
+          color = gold;
+          glow += 0.28 * weight;
+        }
+        groundMesh("crater", p, 1.64 * p.rad * weight, 0, w);
+      }
       const ground = clamp(p.rad * 1.19, 100);
       mesh(
         "shadow",

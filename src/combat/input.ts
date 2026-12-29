@@ -21,7 +21,7 @@ export type Input = Activation | (Tick & { type: "begin" | "pulse" });
 // An old or truncated recording must not strand the settlement page behind the arena.
 export function validRecording(record: BattleRecord) {
   if (
-    record?.version !== 1 ||
+    (record?.version !== 1 && record?.version !== 2) ||
     !record.config ||
     !Array.isArray(record.foes) ||
     !Array.isArray(record.events)
@@ -57,6 +57,7 @@ export function validRecording(record: BattleRecord) {
       return false;
   } else if (
     foes.length !== 3 ||
+    new Set(foes).size !== 3 ||
     !foes.every((id) => known(id) && !known(id)?.gate)
   )
     return false;
@@ -70,12 +71,23 @@ export function validRecording(record: BattleRecord) {
       ![0, 1, 2].includes(e.i)
     )
       return false;
+    if (record.version === 2) {
+      if (!["begin", "pulse", "shot", "fire"].includes(e.type)) return false;
+      if (
+        (e.type === "shot" || e.type === "fire") &&
+        (!Number.isInteger(e.g) || e.g < 0 || e.g >= powers.length)
+      )
+        return false;
+      last = e.tick;
+      continue;
+    }
     if (!["begin", "pulse", "fire"].includes(e.type)) return false;
     if (
       e.type === "fire" &&
       (!Number.isInteger(e.g) ||
         e.g < 0 ||
         e.g >= powers.length ||
+        !("detail" in e) ||
         typeof e.detail !== "string" ||
         !Number.isInteger(e.streak))
     )

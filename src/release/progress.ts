@@ -195,6 +195,9 @@ export function valid(s: Save) {
     );
   if (
     p.type !== "report" ||
+    !p.battle ||
+    !p.battle.record ||
+    !Array.isArray(p.battle.grades) ||
     typeof p.prize !== "string" ||
     typeof p.joined !== "boolean" ||
     [p.battle.highlight, p.battle.tip].some(
@@ -203,10 +206,33 @@ export function valid(s: Save) {
     typeof p.battle.won !== "boolean"
   )
     return false;
-  const { record: r } = p.battle,
-    c = r.config;
+  const { record: r, contributions } = p.battle;
+  if (!validRecording(r)) return false;
+  const c = r.config;
+  if (
+    contributions !== undefined &&
+    (!Array.isArray(contributions) ||
+      contributions.length !== 3 ||
+      contributions.some(
+        (row, i) =>
+          !row ||
+          row.id !== c.team[i] ||
+          ![
+            row.casts,
+            row.damage,
+            row.healing,
+            row.assists,
+            row.ringOuts,
+            row.knockouts,
+            row.lures ?? 0,
+            row.hugs ?? 0,
+            row.boosts ?? 0,
+            row.blocked ?? 0,
+          ].every(natural),
+      ))
+  )
+    return false;
   return (
-    validRecording(r) &&
     natural(c.seed) &&
     (!c.boss || available(s, c.boss)) &&
     validTeam(s, c.team) &&
