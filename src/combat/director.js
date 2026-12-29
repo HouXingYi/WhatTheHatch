@@ -71,7 +71,7 @@ export function createDirector({
     let dur = d.d || { hit: 0.39, out: 0.82, wave: 0.54, cast: 1.16 }[type];
     if (type === "hit" && d.direct) dur = 0.074;
     if (type === "hit") {
-      sound(d.big ? "boom" : "hit");
+      sound((d.big ? "boom:" : "hit:") + catalog[p.form][5]);
       if (d.big && !d.skill) {
         hitStop.remaining = 0.027;
         shake = 0.06;
@@ -82,7 +82,7 @@ export function createDirector({
       fx = fx.filter((f) => f.type !== "cast" || f.p.side !== p.side);
     }
     if (type === "out") {
-      sound("bye");
+      sound("ko:" + catalog[p.form][5]);
       shake = 0.155;
     }
     fx.push({
@@ -1197,6 +1197,7 @@ export function createDirector({
     advance,
     resultLine,
     hitStop,
-    showing: (type) => fx.some((f) => f.type === type),
+    showing: (type, side) =>
+      fx.some((f) => f.type === type && f.hero?.side === side),
   };
 }

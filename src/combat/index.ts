@@ -25,11 +25,15 @@ export interface BattleReport {
   knockouts: number;
   ringOuts: number;
   grades: number[];
+  highlight?: string;
+  tip?: string;
 }
 export interface Hooks {
   finish: (report: BattleReport) => void;
   exit: () => void;
   sound: (name: string) => void;
+  muted?: () => boolean;
+  toggleMute?: () => void;
   reduceMotion?: () => boolean;
   lineup?: (team: string[], positions: Position[]) => void;
 }

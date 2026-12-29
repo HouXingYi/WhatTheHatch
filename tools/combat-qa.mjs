@@ -23,16 +23,25 @@ buildSync({
     contents: `
  import {createCombat,skillInfo,validRecording} from "./src/combat"
  import {cards} from "./src/content"
+ import {opponents,squadFor} from "./src/combat/profiles"
  const team=["croc-phone","octo-umbrella","clock-panda"]
  const stars=Object.fromEntries(cards.map(card=>[card.id,1]))
+ let muted=false
  const session=createCombat(document.querySelector('#host'),{
     finish(report){window.report=report;window.payments++},
     exit(){window.exits++},
     sound(id){window.sounds.push(id)},
+    muted:()=>muted,
+    toggleMute(){muted=!muted},
     lineup(team,positions){window.chosen={team,positions}}
  })
  Object.assign(window,{
     openBattle:(boss)=>session.open({team,stars,boss,seed:7747,first:true}),
+    openSquad:()=>{
+      const seed=Array.from({length:256},(_,i)=>i).find(i=>squadFor(opponents(i,false,stars))?.members);
+      session.open({team,stars,seed});
+      return squadFor(opponents(seed,false,stars));
+    },
     preview:(id,star)=>session.preview(id,star),
     validRecording,
     replay:()=>session.replay(window.report.record),
@@ -102,7 +111,42 @@ try {
       }
     });
   });
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => openBattle("midnight"));
+    const viewport = await page.locator("#screen").evaluate((screen) => {
+      const meter = screen.querySelector("#bossMeter");
+      return [
+        screen.scrollWidth - screen.clientWidth,
+        screen.scrollHeight - screen.clientHeight,
+        meter.scrollWidth - meter.clientWidth,
+      ];
+    });
+    assert.deepEqual(viewport, [0, 0, 0], "Unexpected overflow at " + width);
+  }
+  await page.evaluate(() => openBattle());
   await see("lobby");
+  assert.equal(await page.locator('#switches,[data-a^="toggle"]').count(), 0);
+  assert.match(await page.locator("#hint").innerText(), /放大招/);
+  await tap("mute");
+  assert.equal(await a("mute").first().getAttribute("aria-pressed"), "true");
+  await tap("help");
+  assert.match(
+    await page.locator("#sheet").innerText(),
+    /2\.4 秒，第二招 2\.3 秒/,
+  );
+  await tap("close");
+  const squad = await page.evaluate(() => openSquad());
+  assert.ok((await page.locator("#ranks").innerText()).includes(squad.title));
+  await see("squad");
+  await tap("foes");
+  assert.ok((await page.locator("#sheet").innerText()).includes(squad.tip));
+  await tap("close");
+  await page.evaluate(() => openBattle());
   assert.ok(
     await page
       .locator("#slots img")
@@ -149,8 +193,12 @@ try {
   );
   await tap("go");
   await see("pause");
+  assert.equal(await page.locator('#controls,[data-a^="toggle"]').count(), 0);
+  await page.locator('#sheet [data-a="mute"]').tap();
+  assert.equal(await a("mute").first().getAttribute("aria-pressed"), "false");
   await tap("close");
   await page.locator("#cue").waitFor();
+  assert.match(await page.locator("#liveText").innerText(), /发动/);
   await see("cue", 60);
   await page.locator("#cue").tap();
   await see("skill", 260);
@@ -167,6 +215,10 @@ try {
   await page.evaluate(() => openBattle("eclipse"));
   await see("eclipse");
   await page.evaluate(() => preview("clock-panda"));
+  assert.match(await page.locator(".drill").innerText(), /2\.4 秒/);
+  await tap("try1");
+  assert.match(await page.locator(".drill").innerText(), /2\.3 秒/);
+  await tap("try0");
   await tap("repeat");
   await see("mash");
   const pad = await page.locator("#actionPad").boundingBox();
@@ -175,6 +227,7 @@ try {
     await page.waitForTimeout(76);
   }
   await page.locator("#grade.rank4").waitFor();
+  assert.ok(await page.evaluate(() => window.sounds.includes("mash12")));
   await see("cast");
   await tap("go");
   await page.setViewportSize({ width: 360, height: 720 });
@@ -200,7 +253,6 @@ try {
       );
     }
     console.log("Loaded all 80 battle models, no WebGL errors");
-    await tap("toggletips");
     for (const boss of ["caldera", "tide", "midnight", "eclipse"]) {
       await page.evaluate((id) => openBattle(id), boss);
       await tap("go");
@@ -212,7 +264,6 @@ try {
         .waitFor({ timeout: 12000 });
       await see(boss + "-cast", 350);
     }
-    await tap("toggletips");
   }
   if (process.argv.includes("--skills")) {
     // Take a real, timed shot with each mechanism, including every captured guardian.
@@ -281,6 +332,11 @@ try {
     });
     const report = await page.evaluate(() => window.report);
     assert.ok(report.grades.length >= 1);
+    assert.ok(report.highlight && report.highlight.length <= 35);
+    assert.ok(
+      await page.evaluate(() => sounds.some((id) => /^(boom|hit):/.test(id))),
+    );
+    assert.ok(report.won || report.tip);
     assert.equal(report.record.version, 1);
     assert.equal(
       await page.evaluate(() => validRecording(report.record)),

@@ -166,9 +166,93 @@ export const advice: Record<number, [string, string]> = {
     "首领的日冕向内收。尾星标记安全缺口，可用击退挪动圆心。",
   ],
 };
-export function opponents(seed: number, first = false) {
-  const pool = forms.filter((c) => !c.gate).map((c) => c.handle);
+// Squad order also determines the opening stagger of enemy skills. These
+// teams use the same stats and energy rules as any other species combination.
+export const squads = [
+  {
+    title: "全岛停电",
+    tactic: "钩回来再咬住",
+    tip: "闪电猫专钩最远的目标，霸王龙会扑咬近敌。把脆弱的队员往场心拖一点，别让它被单独钩走。",
+    members: ["bolt-cat", "bolt-rex", "bolt-panda"],
+  },
+  {
+    title: "霸王龙同好会",
+    tactic: "抛投加冰面",
+    tip: "一只负责抛投，一只铺冰，还有一只专咬近敌。别在冰面上硬拼，集结队员后再用范围击退。",
+    members: ["rex-umbrella", "cream-rex", "bolt-rex"],
+  },
+  {
+    title: "再睡五分钟",
+    tactic: "全队加速抢攻",
+    tip: "章鱼一响铃，整队都提速。看到它蓄力时，试试用抛投打断，别让熊猫趁机把大家卷到一起。",
+    members: ["clock-octo", "clock-panda", "clock-croc"],
+  },
+  {
+    title: "一团和气",
+    tactic: "远处也能被钩走",
+    tip: "三朵云里藏着一只专钩远处目标的螃蟹。拖动站位，让脆弱的队员离场心近一点。",
+    members: ["cloud-crab", "cloud-rex", "cloud-octo"],
+  },
+  {
+    title: "兔子急了",
+    tactic: "脚下容易打滑",
+    tip: "这队兔子会铺冰，还会把最远的对手钩过来。它们扎堆时用范围击退，赶在冰面出现前拉开距离。",
+    members: ["bunny-octo", "bunny-cream", "bunny-phone"],
+  },
+].map((squad) => ({ ...squad, members: squad.members.map(formById) }));
+
+const frontline = (n: number) => [0, 3, 4, 5].includes(roleOf(n));
+export function squadFor(foes: number[]) {
+  if (foes.length !== 3) return;
+  const squad = squads.find(({ members }) =>
+    members.every((id, i) => foes[i] === id),
+  );
+  if (squad) return squad;
+  if (frontline(foes[1]) && frontline(foes[2]))
+    return {
+      title: "双前排",
+      tactic: "当心近身夹击",
+      tip: "两名近战队员很难推开。先削低血量，等他们靠拢再用范围击退。",
+    };
+}
+
+const challengers = forms.filter((c) => !c.gate).map((c) => c.handle);
+const guardians = forms.filter((c) => c.gate).map((c) => c.id);
+
+export function opponents(
+  seed: number,
+  first = false,
+  stars: Record<string, number> = {},
+) {
   if (first) return ["cloud-rex", "cream-octo", "bolt-cat"].map(formById);
+  // Mix sequential seeds without consuming the simulation's random stream.
+  const roll = (Math.imul(seed ^ 0x52e760bc, 2654435761) >>> 0) / 4294967296;
+  if (roll < 0.2) {
+    seed ^= 0x34feed;
+    const list: number[] = [];
+    while (list.length < 3) {
+      const choices = challengers.filter(
+        (id) =>
+          (!list.length || frontline(id)) &&
+          !list.some((m) => roleOf(m) === roleOf(id)),
+      );
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      list.push(choices[Math.floor((seed / 4294967296) * choices.length)]);
+    }
+    return list;
+  }
+  const collected = guardians.filter((id) => stars[id] > 0).length;
+  const themeShare = 0.15 + 0.03 * collected;
+  if (roll < 0.2 + themeShare)
+    return squads[
+      Math.floor(((roll - 0.2) / themeShare) * squads.length)
+    ].members.slice();
+  return randomOpponents(seed);
+}
+
+// Unmodified V1 random draw, also used as the control group in balance tests.
+export function randomOpponents(seed: number) {
+  const pool = challengers.slice();
   const list: number[] = [];
   // Keep an attacking frontline and never stack duplicate mechanisms.
   while (list.length < 3) {

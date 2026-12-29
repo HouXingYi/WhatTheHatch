@@ -8,6 +8,7 @@ import {
   kindOf,
   labels,
   opponents,
+  squadFor,
 } from "./profiles";
 import {
   world,
@@ -20,6 +21,7 @@ import {
   ENERGY,
   BATTLE,
   offer,
+  windowFor,
   schedule,
   afterOffer,
   distance,
@@ -27,7 +29,15 @@ import {
   norm,
   DT,
 } from "./engine";
-import { gradeNames, rankFor, timing, powers, tiers } from "./timing";
+import {
+  gradeNames,
+  rankFor,
+  timing,
+  powers,
+  tiers,
+  mashWindow,
+} from "./timing";
+import { createHighlights } from "./highlights";
 import { createMeter } from "./meter";
 import { applyInput, validRecording } from "./input";
 import { createDirector } from "./director";
@@ -55,13 +65,7 @@ export function description(key) {
   };
 }
 
-const cues = { opportunity: "cue", bye: "ko", 2: "start" };
-const switches = [
-  ["slow", "慢动作"],
-  ["zoom", "镜头拉近"],
-  ["focus", "目标高亮"],
-  ["tips", "时机提示"],
-];
+const cues = { opportunity: "cue", 2: "start" };
 // Combat owns only its arena and event listeners. Inventory and settlement stay in the host.
 export function createSession(host, hooks) {
   let arena;
@@ -105,13 +109,15 @@ function attach(host, hooks) {
     slow: !reduced,
     zoom: !reduced,
     focus: true,
-    tips: true,
     reduced,
   };
   let R3 = renderer(field),
     director;
   let config,
     FOES,
+    squad,
+    highlights,
+    announced,
     bossMode,
     solo,
     frame = 0,
@@ -144,9 +150,17 @@ function attach(host, hooks) {
     const msg = bossMode
       ? "40 秒内击败神兽 · 首胜收服"
       : config.first
-        ? "把对手撞出圈，让蛋滚出来！"
-        : "胜利 +2 蛋 · 失败 +1 蛋壳";
-    return '<div class="intro">' + msg + button("help", "规则") + "</div>";
+        ? "把对手撞出圈，赢两颗蛋！"
+        : squad
+          ? "<b>" + squad.title + "</b><small>" + squad.tactic + "</small>"
+          : "胜利 +2 蛋 · 失败 +1 蛋壳";
+    return (
+      '<div class="intro"><span>' +
+      msg +
+      "</span>" +
+      (squad ? button("foes", "看打法") : button("help", "规则")) +
+      "</div>"
+    );
   }
   function drawWorld(w, time, dt) {
     director.drawWorld(w, time, dt, phase, qte);
@@ -181,6 +195,8 @@ function attach(host, hooks) {
       book: "M12 6Q7 3 2 5v15q6-2 10 0 4-2 10 0V5q-6-2-10 1v14",
       move: "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
       pause: "M8 5v14M16 5v14",
+      sound: "M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
+      mute: "M3 9h4l5-4v14l-5-4H3z M16 9l6 6 M22 9l-6 6",
     }[n] +
     '"/></svg>';
   const el = (a) => root.querySelector('[data-a="' + a + '"]'),
@@ -222,23 +238,16 @@ function attach(host, hooks) {
   function textAt(e, v) {
     if (e.textContent !== String(v)) e.textContent = v;
   }
-  function toggles() {
-    return switches
-      .map(
-        ([k, v]) =>
-          '<button data-a="toggle' +
-          k +
-          '" aria-pressed="' +
-          !!options[k] +
-          '"><i></i>' +
-          v +
-          "</button>",
-      )
-      .join("");
-  }
-  function refreshSwitches() {
-    $("switches").innerHTML = toggles();
-    if ($("controls")) $("controls").innerHTML = toggles();
+  function refreshMute() {
+    const muted = hooks.muted?.();
+    for (const b of root.querySelectorAll('[data-a="mute"]')) {
+      b.hidden = !hooks.toggleMute;
+      b.title = muted ? "开启声音" : "静音";
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-pressed", String(!!muted));
+      b.innerHTML =
+        icon(muted ? "mute" : "sound") + (sheet.contains(b) ? b.title : "");
+    }
   }
 
   function update(dt = 0) {
@@ -298,22 +307,46 @@ function attach(host, hooks) {
     );
     textAt(
       el("change"),
-      qte ? "点擂台任意位置" : replaying ? "按原时机播放" : "每只最多 2 次",
+      qte
+        ? "点擂台任意位置"
+        : replaying
+          ? "按原时机播放"
+          : opportunity?.choices
+            ? "也可点其他亮起的头像"
+            : "每只最多 2 次",
     );
-    textAt($("stats"), replaying ? "回放中" : "完美连击 × " + streak);
+    const moment = highlights.current();
+    if (moment && moment !== announced) {
+      announced = moment;
+      if (moment.priority >= 4 && !w.done) sound("highlight");
+    }
+    const lesson = config.first && !bossMode && !replaying && !record.length;
+    let message = squad?.title || "实时操控";
+    if (moment) message = moment.label;
+    else if (replaying) message = "本局回放";
+    else if (qte) message = instruction(qte.p);
+    else if (lesson)
+      message = opportunity ? "点「发动」进入操作" : "头像亮起就能放招";
+    else if (opportunity) message = "抓住时机";
+    textAt($("liveText"), message);
+    $("liveText").classList.toggle("moment", !!moment);
+    textAt(
+      $("stats"),
+      replaying ? "回放中" : lesson ? "首次出战" : "完美连击 × " + streak,
+    );
     const enemy = w.pets.find((p) => p.charge && !p.dead),
       line = $("hint").firstChild;
     let str =
       w.t < BATTLE.shrinkAt - 2
-        ? options.tips
-          ? "等高亮，也可主动点头像"
-          : "点亮起的头像放大招"
+        ? lesson
+          ? "队员会自动打，等提示再点「发动」"
+          : "等高亮，也可主动点头像"
         : w.t < BATTLE.shrinkAt
           ? "即将缩圈！"
           : "擂台缩小中 · 小心边缘";
     if (enemy) str = catalog[enemy.form][0] + "蓄力中！";
-    else if (director.showing("parry")) str = "守护成功 · 弹开攻击！";
-    else if (director.showing("break")) str = "抓取成功 · 对方大招被打断！";
+    else if (director.showing("parry", 0)) str = "守护成功 · 弹开攻击！";
+    else if (director.showing("break", 0)) str = "抓取成功 · 对方大招被打断！";
     else {
       const last = w.pets
         .slice(0, 3)
@@ -337,7 +370,10 @@ function attach(host, hooks) {
       cut = tiers[practiceLevel][kind];
     const goal =
       kind === "mash"
-        ? "2.6 秒内连续点擂台"
+        ? mashWindow[practiceLevel] / 1000 +
+          " 秒内连续点擂台，" +
+          cut[3] +
+          " 下完美"
         : kind === "quick"
           ? "等变绿再点，抢点会落空"
           : "等金圈和白圈重合，点一下擂台";
@@ -394,7 +430,7 @@ function attach(host, hooks) {
             )
             .join("") +
           "</div>"
-        : '<div class="liveMode"><b>实时操控</b><span id="stats"></span></div>';
+        : '<div class="liveMode"><b id="liveText" aria-live="polite"></b><span id="stats"></span></div>';
     $("score").classList.toggle("compact", !lobby);
     slots.classList.toggle("fighting", !lobby && !demo);
     $("heading").textContent = lobby
@@ -416,8 +452,11 @@ function attach(host, hooks) {
     el("change").disabled = !(lobby || demo);
     $("hint").innerHTML = lobby
       ? "<span>" +
-        icon("move") +
-        "拖动我方布阵</span>" +
+        icon(config.first && !bossMode ? "bolt" : "move") +
+        (config.first && !bossMode
+          ? "自动普攻，等提示放大招"
+          : "拖动我方布阵") +
+        "</span>" +
         button("foes", "查看对手")
       : "<span>" +
         (demo ? instruction(w.pets[0]) : "血量越低，越容易被击飞") +
@@ -437,8 +476,9 @@ function attach(host, hooks) {
                   catalog[id][0] +
                   "</b><small>" +
                   icon("bolt") +
+                  '<span class="move">' +
                   catalog[id][2] +
-                  "</small></span>",
+                  "</span></small></span>",
                 "who",
               ) +
               button("detail" + id, icon("info") + "说明", "detail") +
@@ -475,7 +515,21 @@ function attach(host, hooks) {
     record = [];
     close();
     R3.prepare([...team, ...FOES], config.stars);
-    w = world(1, team, FOES, pos, seed, bossMode ? 1 : 0, director.visual);
+    squad = squadFor(FOES);
+    announced = null;
+    w = world(
+      1,
+      team,
+      FOES,
+      pos,
+      seed,
+      bossMode ? 1 : 0,
+      (type, point, data) => {
+        director.visual(type, point, data);
+        highlights.observe(type, point, data);
+      },
+    );
+    highlights = createHighlights(w);
     phase = fight ? "fight" : "lobby";
     acc = delay = 0;
     dr = null;
@@ -646,8 +700,9 @@ function attach(host, hooks) {
   function guide(foes = false) {
     const cb = foes ? "opponent" : "guideItem";
     openSheet(
-      foes ? "对手小队" : "技能图鉴",
-      "<p>点头像查看模型和招式。" +
+      foes ? squad?.title || "对手小队" : "技能图鉴",
+      (foes && squad ? "<p>" + squad.tip + "</p>" : "") +
+        "<p>点头像查看模型和招式。" +
         (phase === "fight" ? "战斗已暂停。" : "可单独试招。") +
         "</p>" +
         (foes
@@ -716,24 +771,23 @@ function attach(host, hooks) {
               "</tr>",
           )
           .join("") +
-        "</tbody></table><p>连点限时 2.6 秒。变绿后越快点击越好，抢点会落空。合圈时看金圈靠近白圈，也可以看指针进入金色区。时间单位为毫秒。</p><h3>怎么获胜</h3><p>我方每只最多放两次大招。击倒对方或将其推出场。第 16 秒开始缩圈。普通战到第 40 秒先比存活数，再比剩余血量比例总和。神兽战须在 40 秒内击败首领，首领可以多次发动技能。</p>" +
+        `</tbody></table><p>连点第一招限时 ${mashWindow[0] / 1000} 秒，第二招 ${mashWindow[1] / 1000} 秒。变绿后越快点击越好，抢点会落空。合圈时看金圈靠近白圈，也可以看指针进入金色区。时间单位为毫秒。</p><h3>怎么获胜</h3><p>我方每只最多放两次大招。击倒对方或将其推出场。第 16 秒开始缩圈。普通战到第 40 秒先比存活数，再比剩余血量比例总和。神兽战须在 40 秒内击败首领，首领可以多次发动技能。</p>` +
         button("close", "知道了", "primary"),
     );
   }
   function pause() {
     openSheet(
       "已暂停",
-      "<p>点头像查看能力。也可切换演出，继续后生效。</p>" +
+      "<p>点头像查看能力。继续对战时会恢复计时。</p>" +
         choices(team, "detail") +
-        '<div id="controls" style="margin-top:12px">' +
-        toggles() +
-        "</div>" +
+        button("mute", "", "alt") +
         button("close", "继续对战", "primary") +
         (replaying
           ? button("exit", "退出回放", "alt")
           : button("retry", "同局重试", "alt") +
             button("reset", "返回布阵", "alt")),
     );
+    refreshMute();
   }
   function result() {
     phase = "result";
@@ -748,6 +802,7 @@ function attach(host, hooks) {
       knockouts: w.pets.slice(3).filter((p) => p.reason === "hp").length,
       ringOuts: w.pets.slice(3).filter((p) => p.reason === "edge").length,
       grades: record.map((v) => v.g),
+      ...highlights.report(record),
       record: {
         version: 1,
         config: {
@@ -791,11 +846,9 @@ function attach(host, hooks) {
       return;
     }
     const n = +k.replace(/\D/g, "");
-    if (k.startsWith("toggle")) {
-      let v = k.slice(6);
-      options[v] = !options[v];
-      refreshSwitches();
-      if (phase === "fight") update();
+    if (k === "mute") {
+      hooks.toggleMute?.();
+      refreshMute();
       return;
     }
 
@@ -895,7 +948,7 @@ function attach(host, hooks) {
     clearTimeout(hover);
     pop.hidden = true;
     act(b.dataset.a);
-    if (phase !== "fight") sound("click");
+    if (phase !== "fight" && b.dataset.a !== "mute") sound("click");
   });
   slots.onpointerdown = (e) => {
     const b = e.target.closest(".who");
@@ -1116,6 +1169,7 @@ function attach(host, hooks) {
             applyEvent(events[playIndex++]);
 
         step(w);
+        if (phase === "fight") highlights.afterStep();
         acc -= DT;
       }
       if (qte && (w.done || qte.p.dead)) clearAction();
@@ -1161,7 +1215,10 @@ function attach(host, hooks) {
   function instruction(p) {
     const kind = kindOf(p.form);
     return kind === "mash"
-      ? "连点 " + tiers[levelOf(p)].mash[3] + " 下满档"
+      ? mashWindow[levelOf(p)] / 1000 +
+          " 秒连点 " +
+          tiers[levelOf(p)].mash[3] +
+          " 下"
       : tell[kind];
   }
   function resetCue() {
@@ -1177,7 +1234,27 @@ function attach(host, hooks) {
       card.classList.toggle("now", !!p && p.i === i);
       card.classList.toggle("waiting", !!p && p.i !== i && !waiting);
       card.dataset.hot = waiting ? "发动！" : labels[kind] || "";
+      if (!waiting) textAt(card.querySelector(".move"), catalog[team[i]][2]);
     }
+  }
+  // The recommendation remains a single prompt. The other ready cards offer
+  // genuine alternatives using the same target planner as the skill itself.
+  function showChoices() {
+    const active = opportunity.p;
+    const [reason] = windowFor(w, active);
+    textAt(
+      cue.querySelector("small"),
+      (active.uses ? "进阶 · " : "") + catalog[active.form][2] + " · " + reason,
+    );
+    opportunity.choices = false;
+    for (const p of w.pets.slice(0, 3)) {
+      if (p === active) continue;
+      const usable = available(w, p);
+      const move = slots.children[p.i].querySelector(".move");
+      textAt(move, usable ? windowFor(w, p)[0] : catalog[p.form][2]);
+      if (usable) opportunity.choices = true;
+    }
+    opportunity.refresh = w.tick + 9;
   }
   function dismiss(skip = false) {
     if (skip && opportunity) afterOffer(w, round, opportunity.p, false);
@@ -1187,14 +1264,17 @@ function attach(host, hooks) {
   }
   function suggest(dt) {
     if (qte || replaying || phase !== "fight") return;
-    if (!options.tips || w.done) {
+    if (w.done) {
       if (opportunity) dismiss();
       return;
     }
     if (opportunity) {
       opportunity.left -= dt;
       if (opportunity.left <= 0 || !available(w, opportunity.p)) dismiss(true);
-      else cue.style.setProperty("--left", opportunity.left / 3.8);
+      else {
+        if (w.tick >= opportunity.refresh) showChoices();
+        cue.style.setProperty("--left", opportunity.left / 3.8);
+      }
       return;
     }
     if (sheet.open || !grade.hidden) return;
@@ -1208,15 +1288,11 @@ function attach(host, hooks) {
     cue.style.setProperty("--left", 1);
     cue.innerHTML =
       pic(v.p.form) +
-      "<span><small>" +
-      (v.p.uses ? "进阶 · " : "") +
-      catalog[v.p.form][2] +
-      " · " +
-      v.reason +
-      "</small><b>" +
+      "<span><small></small><b>" +
       instruction(v.p) +
       "</b></span><em>点我发动</em>";
     mark(v.p, kindOf(v.p.form), true);
+    showChoices();
     sound("opportunity");
   }
   function stamp(type, p, extra = {}) {
@@ -1225,7 +1301,10 @@ function attach(host, hooks) {
     applyEvent(event);
   }
   function applyEvent(e) {
-    if (applyInput(w, e) && e.type === "fire") launch(e);
+    if (!applyInput(w, e)) return;
+    if (e.type === "fire") launch(e);
+    if (e.type === "pulse" && w.pets[e.i].control)
+      sound("mash" + w.pets[e.i].control.n);
   }
   function present(p) {
     dismiss();
@@ -1285,6 +1364,7 @@ function attach(host, hooks) {
       round.next = w.t + 2.55;
     }
     streak = r.streak;
+    if (!training()) highlights.fired(r);
     grade.hidden = false;
     grade.className = "rank" + r.g;
     gradeTime = 1.55;
@@ -1297,7 +1377,8 @@ function attach(host, hooks) {
       grade.lastChild,
       r.detail + " · 威力 " + Math.round(100 * powers[r.g]) + "%",
     );
-    if (r.g === 4) sound("perfect");
+    if (r.g === 4)
+      sound(streak > 1 ? "perfect" + Math.min(6, streak) : "perfect");
     else if (!r.g) sound("miss");
     else if (r.g === 3) sound("tier");
   }
@@ -1363,10 +1444,11 @@ function attach(host, hooks) {
         settleMash(q);
       else {
         paintPrompt(qte);
-        $("reading").animate?.(
-          [{ transform: "scale(1.23)" }, { transform: "scale(1)" }],
-          { duration: 100 },
-        );
+        if (!options.reduced)
+          $("reading").animate?.(
+            [{ transform: "scale(1.23)" }, { transform: "scale(1)" }],
+            { duration: 100 },
+          );
       }
     } else if (q.kind === "quick") {
       const d = t - q.target;
@@ -1409,7 +1491,7 @@ function attach(host, hooks) {
       ? replay.foes.map(formById)
       : bossMode
         ? [formById(input.boss)]
-        : opponents(seed, config.first);
+        : opponents(seed, config.first, config.stars);
     if (replay) events = replay.events.slice();
     init(!!replay, !!replay);
     run();
@@ -1433,12 +1515,13 @@ function attach(host, hooks) {
       options.slow = options.zoom = !reduced;
       options.reduced = reduced;
     }
+    screen.dataset.reduced = String(reduced);
     running = true;
     screen.hidden = false;
     document.addEventListener("visibilitychange", visibility);
     document.addEventListener("keydown", key);
     screen.scrollTop = 0;
-    refreshSwitches();
+    refreshMute();
     frame = requestAnimationFrame(loop);
   }
   function stop() {

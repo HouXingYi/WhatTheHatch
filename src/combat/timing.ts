@@ -3,6 +3,7 @@ import type { Kind } from "./profiles";
 // Milliseconds for timing windows. The second attempt is per character.
 const gradeNames = ["落空", "擦中", "命中", "强击", "完美"];
 const powers = [0, 0.4, 0.75, 1.1, 1.5];
+export const mashWindow = [2400, 2300];
 const tiers = [
   {
     mash: [1, 5, 9, 12],
@@ -29,7 +30,8 @@ function timing(kind: Kind, level: number, sample: number) {
       : kind === "ring"
         ? 1550 + Math.floor(680 * sample)
         : 0;
-  const limit = kind === "mash" ? 2600 : target + tiers[level][kind][0];
+  const limit =
+    kind === "mash" ? mashWindow[level] : target + tiers[level][kind][0];
   return { target, limit };
 }
 

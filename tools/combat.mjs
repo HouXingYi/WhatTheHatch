@@ -9,7 +9,7 @@ buildSync({
   stdin: {
     resolveDir: process.cwd(),
     contents:
-      "export * from './src/combat/engine'; export * from './src/combat/timing'; export * from './src/combat/profiles'; export * from './src/combat/input'",
+      "export * from './src/combat/engine'; export * from './src/combat/timing'; export * from './src/combat/profiles'; export * from './src/combat/input'; export * from './src/combat/highlights'",
   },
   bundle: true,
   format: "esm",
@@ -29,6 +29,8 @@ const {
   roleOf,
   formById,
   opponents,
+  squads,
+  squadFor,
   advice,
   tiers,
   rankFor,
@@ -60,7 +62,7 @@ function run(team, seed, policy, foes, engine = ported, events = []) {
   const {
     world,
     startPos,
-    step,
+    step: simulate,
     schedule,
     offer,
     available,
@@ -76,6 +78,15 @@ function run(team, seed, policy, foes, engine = ported, events = []) {
   } = engine;
   const w = world(1, team, foes, startPos(), seed, foes.length === 1 ? 1 : 0),
     round = schedule();
+  const highlights = team.every((form) => form >= 100)
+    ? ported.createHighlights(w)
+    : null;
+  if (highlights) w.effect = highlights.observe;
+  const step = (state) => {
+    simulate(state);
+    highlights?.afterStep();
+  };
+  let streak = 0;
   let tries = 0,
     perfect = 0;
   while (!w.done) {
@@ -97,7 +108,7 @@ function run(team, seed, policy, foes, engine = ported, events = []) {
         kind === "mash"
           ? g === 4
             ? 2260
-            : 2600
+            : limit
           : g
             ? target +
               ((cut[g - 1] + (cut[g] || 0)) / 2) *
@@ -120,8 +131,21 @@ function run(team, seed, policy, foes, engine = ported, events = []) {
     }
     if (!p.dead && !w.done) {
       const r = taps ? rankFor("mash", p.control.n, lv) : g;
-      events.push({ type: "fire", tick: w.tick, i: p.i, g: r });
+      streak = r === 4 ? streak + 1 : 0;
+      const event = {
+        type: "fire",
+        tick: w.tick,
+        i: p.i,
+        g: r,
+        kind,
+        level: lv,
+        streak,
+        detail: String(ms),
+        power: powers[r],
+      };
+      events.push(event);
       if (cast(w, p, null, powers[r])) {
+        highlights?.fired(event);
         tries++;
         perfect += +(r === 4);
         afterOffer(w, round, p, true);
@@ -139,8 +163,18 @@ function run(team, seed, policy, foes, engine = ported, events = []) {
         (!p.dead || p.reason),
     ),
   );
+  if (highlights) {
+    const { highlight, tip } = highlights.report(
+      events.filter((e) => e.type === "fire"),
+    );
+    assert(highlight.length > 0 && highlight.length <= 35, highlight);
+    if (w.win === 0) assert.equal(tip, undefined);
+    else assert(tip && tip.length <= 40, tip);
+  }
   return { ...scoreboard(w), tries, perfect };
 }
+const party = ["croc-phone", "octo-umbrella", "clock-panda"].map(formById);
+const basic = forms.filter((c) => !c.gate).map((c) => c.handle);
 const ids = [6, 0, 5, 12, 3, 13, 14, 15, 16, 17, 11, 1];
 let z = 481;
 function draw() {
@@ -155,6 +189,181 @@ const cases = Array.from({ length: +process.argv[2] || 80 }, (_, j) => [
   931 + j * 23,
   draw(),
 ]);
+
+if (process.argv.includes("--compare")) {
+  // Paired runs use exactly the same team, battle seed and input grade
+  // policy. Shuffle the encounter seeds so they are not correlated with the
+  // simple arithmetic sequence used for the historical parity cases.
+  const paired = cases.map(() => {
+    const pool = basic.slice();
+    const team = Array.from(
+      { length: 3 },
+      () => pool.splice((z = (z * 16807) % 2147483647) % pool.length, 1)[0],
+    );
+    const seed = (z = (Math.imul(z, 1664525) + 1013904223) >>> 0);
+    return { team, seed };
+  });
+  for (const [version, drawTeam, engine] of [
+    ["V1.0", ported.randomOpponents, { ...ported, timing: original.timing }],
+    ["V1.1", opponents, ported],
+  ]) {
+    let random = 0,
+      starter = 0;
+    for (const { team, seed } of paired) {
+      const foes = drawTeam(seed);
+      random += Number(run(team, seed, policies.mixed, foes, engine).won);
+      starter += Number(run(party, seed, policies.mixed, foes, engine).won);
+    }
+    console.log("Paired 3v3", version, {
+      samples: paired.length,
+      random,
+      starter,
+    });
+  }
+  process.exit(0);
+}
+
+// Model fixed-rate presses with the first tap one interval after activation.
+// Perfect still takes 12/14 taps, but the second attempt requires more speed.
+function fixedRate(engine, rate) {
+  return [0, 1].map((level) => {
+    const { limit } = engine.timing("mash", level, 0);
+    const taps = Math.floor((limit * rate) / 1000);
+    return engine.rankFor("mash", taps, level);
+  });
+}
+for (const [rate, expected] of [
+  [3, [2, 2]],
+  [4.7, [3, 3]],
+  [5, [4, 3]],
+  [5.5, [4, 3]],
+  [6, [4, 3]],
+  [6.1, [4, 4]],
+]) {
+  assert.deepEqual(fixedRate(ported, rate), expected);
+  console.log(
+    "Taps per second",
+    rate,
+    "V19",
+    fixedRate(original, rate),
+    "V1.1",
+    expected,
+  );
+}
+
+const first = ["cloud-rex", "cream-octo", "bolt-cat"].map(formById);
+const seen = new Set();
+for (let seed = 0; seed < 2048; seed++) {
+  assert.deepEqual(opponents(seed, true), first);
+  const lineup = opponents(seed);
+  assert.deepEqual(opponents(seed), lineup);
+  assert.equal(new Set(lineup.map(roleOf)).size, 3);
+  assert.equal(lineup.filter((id) => species(id).gate).length, 0);
+  assert(lineup.filter((id) => [2, 9, 10].includes(roleOf(id))).length <= 1);
+  const squad = squadFor(lineup);
+  if (squad?.members) {
+    assert.deepEqual(squad.members, lineup);
+    seen.add(squad.title);
+  }
+}
+assert.equal(seen.size, squads.length);
+const stars = {};
+for (const count of [0, 1, 2, 3, 4]) {
+  if (count) stars[forms.filter((c) => c.gate)[count - 1].id] = 5;
+  let themes = 0;
+  for (let seed = 0; seed < 4096; seed++) {
+    const lineup = opponents(seed, false, stars);
+    if (squadFor(lineup)?.members) themes++;
+    assert.deepEqual(opponents(seed, true, stars), first);
+    const previous = opponents(seed);
+    if (squadFor(previous)?.title === "双前排" && !squadFor(lineup)?.members)
+      assert.deepEqual(lineup, previous);
+  }
+  assert(Math.abs(themes / 4096 - (0.15 + 0.03 * count)) < 0.005);
+}
+
+// Keep reports tied to actual engine outcomes. Exercise contrasting cases of
+// the same skill without waiting for a random match to reproduce the setup.
+function fixture(team = ["octo-rex", "octo-umbrella", "clock-panda"]) {
+  const w = ported.world(
+    1,
+    team.map(formById),
+    first,
+    ported.startPos(),
+    552,
+    0,
+  );
+  const moments = ported.createHighlights(w);
+  w.effect = moments.observe;
+  for (const pet of w.pets) {
+    pet.ready = 0;
+    pet.cd = Infinity;
+    pet.bot = Infinity;
+  }
+  const advance = (n) => {
+    for (let i = 0; i < n && !w.done; i++) {
+      ported.step(w);
+      moments.afterStep();
+    }
+  };
+  return { w, moments, advance };
+}
+for (const energy of [78, 100]) {
+  const { w, moments } = fixture([
+    "clock-octo",
+    "octo-umbrella",
+    "clock-panda",
+  ]);
+  const [charger, support] = w.pets;
+  support.energy = energy;
+  assert(ported.cast(w, charger, null, 1.5));
+  assert.equal(support.energy, 100);
+  assert(ported.cast(w, support));
+  assert.equal(
+    moments.current()?.label,
+    energy === 78 ? "充能接力" : undefined,
+  );
+}
+for (const danger of [false, true]) {
+  const { w, moments, advance } = fixture();
+  const [ally, support] = w.pets;
+  Object.assign(ally, { x: w.r - 30, y: 0, vx: danger ? 220 : -220 });
+  assert(ported.cast(w, support));
+  assert.equal(moments.current(), undefined);
+  advance(14);
+  assert.equal(moments.current()?.label, danger ? "极限救援" : undefined);
+}
+for (const charging of [false, true]) {
+  const { w, moments } = fixture();
+  if (charging) w.pets[3].charge = { until: 1.3 };
+  assert(ported.cast(w, w.pets[0]));
+  assert.equal(moments.current()?.label, charging ? "蓄力打断" : undefined);
+}
+{
+  const { w, moments, advance } = fixture();
+  const [, , hero, a, b] = w.pets;
+  assert(ported.cast(w, hero, null, 1.5));
+  advance(40);
+  // Place both victims in the blast radius just as the delayed hit lands.
+  Object.assign(hero, { x: 165, y: 0 });
+  for (const p of [a, b])
+    Object.assign(p, {
+      x: 280,
+      y: p === a ? 55 : -55,
+      hp: 48,
+      vx: 0,
+      vy: 0,
+      dx: 0,
+      dy: 0,
+    });
+  advance(12);
+  assert.equal(hero.kills.filter((p) => p.reason === "edge").length, 2);
+  assert.equal(moments.current().label, "双击飞");
+  assert.match(moments.report([]).highlight, /2 只对手/);
+  assert.match(moments.report([{ g: 0, kind: "quick", i: 0 }]).tip, /变绿/);
+  assert.match(moments.report([{ g: 0, kind: "ring", i: 0 }]).tip, /金圈/);
+}
+console.log("Battle highlights, advice and themed squads passed.");
 
 for (const kind of ["mash", "quick", "ring"])
   for (const level of [0, 1])
@@ -172,7 +381,9 @@ for (const boss of [false, true])
   for (const level of levels) {
     const results = cases.map(([team, seed, foes]) => {
       const args = [team, seed, policies[level], boss ? [18] : foes];
-      const result = run(...args);
+      // Supply the historical press timing to both simulations. Input windows
+      // changed, but the V19 rules must still produce identical outcomes.
+      const result = run(...args, { ...ported, timing: original.timing });
       assert.deepEqual(result, run(...args, original));
       return result;
     });
@@ -184,7 +395,6 @@ for (const boss of [false, true])
       wins(results),
     );
   }
-const basic = forms.filter((c) => !c.gate).map((c) => c.handle);
 const chiefs = forms.filter((c) => c.gate).map((c) => c.handle);
 assert.equal(basic.length, 76);
 assert.equal(chiefs.length, 4);
@@ -195,7 +405,6 @@ for (const { id, handle } of forms) {
   const team = [handle, ...basic.filter((i) => i !== handle).slice(0, 2)];
   for (const foe of chiefs) run(team, handle, policies.mixed, [foe]);
 }
-const party = ["croc-phone", "octo-umbrella", "clock-panda"].map(formById);
 assert.equal(new Set(party.map(kindOf)).size, 3);
 const test = Array.from({ length: cases.length }, (_, i) => {
   const pool = basic.slice();
@@ -238,43 +447,58 @@ console.log(
 );
 // Reapply input at its exact tick with 30/60/120 Hz render schedules.
 let checked = 0;
-for (const { seed, team } of test.slice(0, 5))
-  for (const boss of [null, ...chiefs]) {
-    const foes = boss ? [boss] : opponents(seed),
-      events = [];
-    const { tries, perfect, ...expected } = run(
-      team,
-      seed,
-      policies.skilled,
-      foes,
-      ported,
-      events,
-    );
-    for (const hz of [30, 60, 120]) {
-      const w = ported.world(
-        1,
+for (const engine of [ported, { ...ported, timing: original.timing }])
+  for (const { seed, team } of test.slice(0, 5))
+    for (const boss of [null, ...chiefs]) {
+      const foes = boss ? [boss] : opponents(seed),
+        events = [];
+      const { tries, perfect, ...expected } = run(
         team,
-        foes,
-        ported.startPos(),
         seed,
-        boss ? 1 : 0,
+        policies.skilled,
+        foes,
+        engine,
+        events,
       );
-      let frame = 0,
-        i = 0;
-      while (!w.done) {
-        const tick = Math.floor((++frame * 60) / hz);
-        while (!w.done && w.tick < tick) {
-          while (events[i] && events[i].tick === w.tick)
-            ported.applyInput(w, events[i++]);
-          ported.step(w);
+      const ids = (lineup) => lineup.map((id) => species(id).id);
+      assert(
+        ported.validRecording({
+          version: 1,
+          config: {
+            seed,
+            team: ids(team),
+            stars: {},
+            boss: boss ? species(boss).id : undefined,
+          },
+          foes: ids(foes),
+          events,
+        }),
+      );
+      for (const hz of [30, 60, 120]) {
+        const w = ported.world(
+          1,
+          team,
+          foes,
+          ported.startPos(),
+          seed,
+          boss ? 1 : 0,
+        );
+        let frame = 0,
+          i = 0;
+        while (!w.done) {
+          const tick = Math.floor((++frame * 60) / hz);
+          while (!w.done && w.tick < tick) {
+            while (events[i] && events[i].tick === w.tick)
+              ported.applyInput(w, events[i++]);
+            ported.step(w);
+          }
         }
+        assert.equal(i, events.length);
+        assert.deepEqual(scoreboard(w), expected);
+        checked++;
       }
-      assert.equal(i, events.length);
-      assert.deepEqual(scoreboard(w), expected);
-      checked++;
     }
-  }
-console.log("Tick replay parity", checked);
+console.log("Tick replay parity, current and legacy timing", checked);
 for (let index = 1; index < chiefs.length; index++) {
   const guarded = test.map(({ seed, team }) => ({
     seed,
