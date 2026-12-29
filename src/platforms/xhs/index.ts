@@ -1,11 +1,6 @@
-import type { StoragePort } from "./progress";
-declare const HOST: boolean;
+import type { Platform } from "../types";
+import { streamMusic } from "./music";
 declare const REWARD_ENABLED: boolean;
-export type Platform = {
-  port: StoragePort;
-  share?: (image: string) => Promise<unknown>;
-  reward?: () => Promise<unknown>;
-};
 type Options = { miniToolEnv?: { buildVersion?: number | string } };
 type ButtonRect = { width: number; height: number; bottom: number };
 type WindowInfo = {
@@ -86,13 +81,6 @@ function version(options?: Options) {
     : 0;
 }
 export async function platform(): Promise<Platform> {
-  if (!HOST)
-    return {
-      port: {
-        read: async (key) => localStorage.getItem(key),
-        write: async (key, v) => localStorage.setItem(key, v),
-      },
-    };
   const xhs = (
     window as Window & { xhs?: { launchOptions?: Options; miniTool?: Bridge } }
   ).xhs;
@@ -114,6 +102,7 @@ export async function platform(): Promise<Platform> {
         await bounded(api.setStorage!({ key, data }));
       },
     },
+    streamMusic,
     share:
       v >= 9530 && typeof api.share === "function"
         ? (image) => api.share!({ type: "image", image_resource: image })
@@ -125,4 +114,3 @@ export async function platform(): Promise<Platform> {
         : undefined,
   };
 }
-export const random = () => crypto.getRandomValues(new Uint32Array(1))[0];

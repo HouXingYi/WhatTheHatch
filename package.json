@@ -19,11 +19,18 @@
     "journey": "node tools/journey.mjs",
     "stress": "node tools/gallery.mjs 30",
     "combat": "node tools/field-check.mjs --pairs && node tools/show-gallery.mjs && node tools/show-field.mjs && node tools/v2-preview.mjs",
-    "test": "npm run check && npm run build && node tools/qa.mjs && node tools/qa-slice.mjs && node tools/progress.mjs && node tools/v11-data.mjs && node tools/combat.mjs 12 && node tools/campaign.mjs --quick && node tools/test-release.mjs && node tools/hatch-motion.mjs && node tools/v11-ui.mjs && node tools/restore.mjs && node tools/field-check.mjs && node tools/v2-campaign.mjs 3 && node tools/restore.mjs --v2 && node tools/squad-ui.mjs && node tools/v2-preview.mjs --quick",
+    "test": "npm run check && npm run build && npm run test:platforms && node tools/qa.mjs && node tools/qa-slice.mjs && node tools/progress.mjs && node tools/v11-data.mjs && node tools/combat.mjs 12 && node tools/campaign.mjs --quick && node tools/test-release.mjs && node tools/hatch-motion.mjs && node tools/v11-ui.mjs && node tools/restore.mjs && node tools/field-check.mjs && node tools/v2-campaign.mjs 3 && node tools/restore.mjs --v2 && node tools/squad-ui.mjs && node tools/v2-preview.mjs --quick",
     "bench": "node tools/bench.mjs",
     "bench:p2": "node tools/perf-slice.mjs",
     "bench:hatch": "node tools/hatch-perf.mjs",
     "combat:legacy": "node tools/combat-qa.mjs --all --skills",
-    "play": "node tools/play.mjs"
-  }
+    "play": "node tools/play.mjs",
+    "build:web": "node tools/release.mjs web",
+    "build:xhs": "node tools/release.mjs xhs",
+    "build:gallery": "node tools/release.mjs gallery",
+    "build:all": "node tools/release.mjs",
+    "test:xhs": "node tools/minitool-check.mjs",
+    "test:platforms": "node tools/platform-check.mjs && npm run test:xhs"
+  },
+  "version": "2.0.0"
 }

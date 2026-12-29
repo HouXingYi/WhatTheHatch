@@ -1,5 +1,5 @@
 declare module "*.mp3" {
-  // MiniTool music is a local path. Sample banks are decoded from Base64.
+  // A target may stream looping tracks by path. Sample banks use Base64.
   const source: string;
   export default source;
 }

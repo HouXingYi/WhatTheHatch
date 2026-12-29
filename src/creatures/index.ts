@@ -1,3 +1,4 @@
+import { starThumbnail } from "@platform/display";
 import { cards } from "../content";
 import { sampleMesh, samples } from "../model";
 import { geometry as prototypes } from "../p2/renderer";
@@ -9,13 +10,11 @@ import { land, landView } from "./land";
 const slots = new Map(cards.map((c) => [c.id, c.slot] as const));
 export const giant = (id: string) => (slots.get(id) || 0) > 76;
 const aquatic = (n: number) => n <= 24 || (n >= 49 && n <= 66);
-declare const HOST: boolean;
 // All stars share the same three-quarter pose for quick visual comparisons.
 export function thumbnail(id: string, star = 1) {
   const path = "./art/thumb/" + id;
   if (star <= 1 || giant(id)) return path + ".webp";
-  if (typeof HOST !== "undefined" && HOST) return path + ".svg#s" + star;
-  return path + "-" + star + ".webp";
+  return starThumbnail(path, star);
 }
 export function pose(id: string): [number, number] {
   if (samples[id]) return [samples[id].yaw, samples[id].pitch];

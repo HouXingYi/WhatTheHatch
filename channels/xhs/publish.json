@@ -1,4 +1,8 @@
 {
+  "version": "1.0.1",
+  "paySetting": {
+    "payMode": 0
+  },
   "rewardAbility": {
     "rewardEnabled": true,
     "rewardMessage": "谢谢你请研究员喝咖啡"

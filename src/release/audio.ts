@@ -10,7 +10,7 @@ import fanfare from "../../assets/sound/fanfare.mp3";
 import { parts, species, type Animal } from "./catalog";
 import type { Channel } from "./progress";
 import { silent, type Mixer } from "./mixer";
-declare const HOST: boolean;
+import type { MusicLoop, StreamMusic } from "../platforms/types";
 
 const clips = {
   lab: lagoon,
@@ -49,7 +49,7 @@ const weight = (id = "") =>
         ? 1.23
         : 1;
 const unit = (n: number) => Math.pow(2, n / 12);
-export function sound(m: Mixer) {
+export function sound(m: Mixer, stream?: StreamMusic) {
   let ctx: AudioContext | undefined,
     channels: Record<Channel, GainNode>,
     scene: Scene = "lab",
@@ -86,79 +86,26 @@ export function sound(m: Mixer) {
     node.gain.setTargetAtTime(value, t, seconds);
   }
   // Only the current music and the sea loop are active. Discard stale async decodes.
-  const playing = new Set<{
-    stop(): void;
-    media?: HTMLAudioElement;
-    sync?(): void;
-  }>();
-  function startMedia(media: HTMLAudioElement) {
-    if (!document.hidden && media.paused)
-      void media.play().catch(() => {
-        // Some WebViews require the next direct user gesture. unlock retries.
-      });
-  }
-  function stream(path: string, gain: number, output: GainNode) {
-    const c = ctx!;
-    const media = new Audio(path);
-    media.loop = true;
-    function release() {
-      media.pause();
-      media.removeAttribute("src");
-      media.load();
-    }
-    // In a file/opaque origin the media can play but a Web Audio source
-    // receives only silence. Keep these loops on the native media path.
-    if (
-      !c.createMediaElementSource ||
-      location.protocol === "file:" ||
-      location.origin === "null"
-    ) {
-      const channel = output === breeze ? "ambient" : "score";
-      const sync = () => {
-        const value = ((gain * m.levels[channel]) / 100) * output.gain.value;
-        media.muted = m.muted || !m.enabled[channel] || value < 0.001;
-        media.volume = Math.min(1, Math.max(0, value));
-      };
-      sync();
-      media.addEventListener("timeupdate", sync);
-      startMedia(media);
-      playing.add({
-        media,
-        sync,
-        stop() {
-          media.removeEventListener("timeupdate", sync);
-          release();
-        },
-      });
-      return;
-    }
-    const src = c.createMediaElementSource(media);
-    const level = c.createGain();
-    level.gain.value = 0;
-    src.connect(level).connect(output);
-    startMedia(media);
-    fade(level, gain, 0.22);
-    playing.add({
-      media,
-      stop() {
-        fade(level, 0, 0.06);
-        window.setTimeout(() => {
-          release();
-          src.disconnect();
-          level.disconnect();
-        }, 300);
-      },
-    });
-  }
+  const playing = new Set<MusicLoop>();
   function score() {
     const token = ++bedID;
     for (const loop of playing) loop.stop();
     playing.clear();
     function loop(id: Clip, gain: number) {
       const output = id === "shore" ? breeze : bed;
-      if (HOST) {
+      if (stream) {
         try {
-          stream(clips[id], gain, output);
+          playing.add(
+            stream({
+              context: ctx!,
+              path: clips[id],
+              gain,
+              output,
+              channel: id === "shore" ? "ambient" : "score",
+              mixer: m,
+              fade,
+            }),
+          );
         } catch {
           // Music is optional. Keep the game's sample and synthesizer buses.
         }
@@ -188,7 +135,7 @@ export function sound(m: Mixer) {
   }
   function volume() {
     if (!ctx) return;
-    if (HOST) for (const loop of playing) loop.sync?.();
+    for (const loop of playing) loop.sync?.();
     for (const name of Object.keys(channels) as Channel[])
       fade(
         channels[name],
@@ -233,8 +180,7 @@ export function sound(m: Mixer) {
     }
     if (!document.hidden && ctx.state === "suspended")
       void ctx.resume().catch(() => {});
-    if (HOST)
-      for (const loop of playing) if (loop.media) startMedia(loop.media);
+    for (const loop of playing) loop.resume?.();
   }
   function duck(amount: number, duration: number) {
     fade(bed, amount, 0.032);
@@ -592,7 +538,7 @@ export function sound(m: Mixer) {
       if (started) score();
     },
     hide() {
-      if (HOST) for (const loop of playing) loop.media?.pause();
+      for (const loop of playing) loop.pause?.();
       if (ctx) void ctx.suspend().catch(() => {});
     },
     resume() {

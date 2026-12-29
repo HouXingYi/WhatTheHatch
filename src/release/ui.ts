@@ -1,3 +1,4 @@
+declare const GAME_VERSION: string;
 import { entries } from "./journalEntries";
 import { intro, honors, repairs } from "./island";
 import { silent, type Mixer } from "./mixer";
@@ -723,7 +724,9 @@ export function settings(
       btn("rewatch", "重看开场"),
     ) +
     (canReward ? supportLab(pending) : "") +
-    "<p>V2.0　·　档案仅保存在当前设备。星级只影响外观。</p>" +
+    "<p>V" +
+    GAME_VERSION.replace(/\.0$/, "") +
+    "　·　档案仅保存在当前设备。星级只影响外观。</p>" +
     primary("apply", "保存设置")
   );
 }

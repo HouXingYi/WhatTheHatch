@@ -6,7 +6,7 @@ import { accident } from "./accident";
 import { residents, affection } from "./residents";
 import { flourish } from "./flourish";
 import { card } from "./catalog";
-import { miniTool, pixelBudget } from "./pixels";
+import { pixelBudget } from "@platform/display";
 type Id = string;
 const tau = Math.PI * 2,
   { sin, cos, min, max } = Math;
@@ -34,9 +34,7 @@ function makeStage() {
     x = w / 2;
     y = h * 0.734;
     budget.sample(dt);
-    const d = miniTool
-      ? budget.scale(w, h)
-      : min(max(devicePixelRatio, 1.5), 2, 1750 / max(w, h));
+    const d = budget.scale(w, h);
     const width = Math.round(w * d),
       height = Math.round(h * d);
     // Even writing the same dimension resets a canvas's backing store.

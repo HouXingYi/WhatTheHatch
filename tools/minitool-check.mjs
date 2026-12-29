@@ -18,7 +18,7 @@ const output = "test-results/minitool";
 mkdirSync(output, { recursive: true });
 const errors = [];
 const { rewardAbility } = JSON.parse(
-  readFileSync("tools/minitool-publish.json", "utf8"),
+  readFileSync("channels/xhs/publish.json", "utf8"),
 );
 assert(!Buffer.from(files["app.js"]).includes("setCloseRetentionEnabled"));
 

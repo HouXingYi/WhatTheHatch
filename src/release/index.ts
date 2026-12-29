@@ -1,6 +1,6 @@
 import { exhibition, samples } from "./exhibit";
 declare const EXHIBIT: boolean;
-declare const HOST: boolean;
+
 import { recipes } from "../content";
 import { pose } from "../creatures";
 import { createCombat } from "../combat";
@@ -33,7 +33,7 @@ import {
   type Save,
   type Channel,
 } from "./progress";
-import { platform, random } from "./platform";
+import { platform } from "@platform";
 import {
   top,
   panel,
@@ -53,6 +53,8 @@ import {
   type Nav,
   type Page,
 } from "./ui";
+
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 const modal = el("aside"),
   world = el<HTMLCanvasElement>("#world"),
@@ -107,7 +109,7 @@ async function boot() {
   const { settings: mixing, persist } = await mixer(store, s.audio, () =>
     toast("声音偏好未保存，当前操作仍然有效"),
   );
-  const music = sound(mixing);
+  const music = sound(mixing, port.streamMusic);
   function changeSound() {
     music.volume();
     persist();
@@ -510,7 +512,7 @@ async function boot() {
     dialog(
       head("奇兽观察档案") +
         '<img class="poster" alt="我的奇兽档案卡">' +
-        (!HOST
+        (port.saveImage
           ? btn("download", "保存 PNG", "action")
           : port.share
             ? btn("send", "分享图片", "action")
@@ -797,11 +799,7 @@ async function boot() {
         share();
         break;
       case "download": {
-        if (HOST) break;
-        const a = document.createElement("a");
-        a.href = picture;
-        a.download = card(item).name + "-观察档案.png";
-        a.click();
+        port.saveImage?.(picture, card(item).name + "-观察档案.png");
         break;
       }
       case "send":

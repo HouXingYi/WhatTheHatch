@@ -15,7 +15,7 @@ import { gradeNames, tiers, rankFor, timing } from "./timing";
 import { icon } from "../release/icons";
 import { thumbnail } from "../creatures";
 import { fitStage } from "./sizing";
-import { miniTool, pixelBudget } from "../release/pixels";
+import { pixelBudget } from "@platform/display";
 
 const catalog = {};
 for (const c of all)
@@ -151,7 +151,7 @@ function attach(host, hooks) {
   const budget = pixelBudget();
   function resizeStage() {
     fitStage(root);
-    if (!miniTool) return;
+    if (!budget.adaptive) return;
     const side = field.clientWidth;
     if (!side) return;
     const size = Math.min(1120, Math.round(side * budget.scale(side, side)));
