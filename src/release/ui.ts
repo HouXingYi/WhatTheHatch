@@ -690,7 +690,7 @@ export function settings(s: Save, m: Mixer) {
       btn("reduce", "减少动态 · " + (s.reduced ? "开" : "关")),
       btn("rewatch", "重看开场"),
     ) +
-    "<p>V1.1　·　档案仅保存在当前设备。星级只影响外观。</p>" +
+    "<p>V1.1.1　·　档案仅保存在当前设备。星级只影响外观。</p>" +
     primary("apply", "保存设置")
   );
 }

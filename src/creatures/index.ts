@@ -1,5 +1,5 @@
 import { cards } from "../content";
-import { samples } from "../model";
+import { sampleMesh, samples } from "../model";
 import { geometry as prototypes } from "../p2/renderer";
 import { Form } from "../p2/sculpt";
 import { deer, owl } from "./guardians";
@@ -32,8 +32,12 @@ export function pose(id: string): [number, number] {
   return aquatic(n) ? aquaView(n) : landView(n);
 }
 export function geometry(id: string, star = 1, low = false) {
-  if (samples[id] || ["caldera", "eclipse", "egg", "pod"].includes(id))
+  if (["caldera", "eclipse", "egg", "pod"].includes(id))
     return prototypes(id, star, low);
+  return creatureMesh(id, star, low).finish();
+}
+export function creatureMesh(id: string, star: number, low = false) {
+  if (samples[id]) return sampleMesh(id, star, low);
   const n = slots.get(id);
   if (!n) throw Error("未登记造型 " + id);
   const g = new Form(low);
@@ -41,5 +45,5 @@ export function geometry(id: string, star = 1, low = false) {
   else if (id === "midnight") owl(g);
   else if (aquatic(n)) aqua(g, n, star);
   else land(g, n, star);
-  return g.finish();
+  return g;
 }

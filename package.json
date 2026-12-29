@@ -19,8 +19,9 @@
     "journey": "node tools/journey.mjs",
     "stress": "node tools/gallery.mjs 30",
     "combat": "node tools/combat-qa.mjs --all --skills",
-    "test": "npm run check && npm run build && node tools/qa.mjs && node tools/qa-slice.mjs && node tools/progress.mjs && node tools/v11-data.mjs && node tools/combat.mjs 12 && node tools/campaign.mjs --quick && node tools/test-release.mjs && node tools/v11-ui.mjs && node tools/restore.mjs",
+    "test": "npm run check && npm run build && node tools/qa.mjs && node tools/qa-slice.mjs && node tools/progress.mjs && node tools/v11-data.mjs && node tools/combat.mjs 12 && node tools/campaign.mjs --quick && node tools/test-release.mjs && node tools/hatch-motion.mjs && node tools/v11-ui.mjs && node tools/restore.mjs",
     "bench": "node tools/bench.mjs",
-    "bench:p2": "node tools/perf-slice.mjs"
+    "bench:p2": "node tools/perf-slice.mjs",
+    "bench:hatch": "node tools/hatch-perf.mjs"
   }
 }

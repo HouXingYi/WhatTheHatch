@@ -5,6 +5,7 @@ import type { Rig } from "./scene";
 
 const { sin, cos, min, max, PI } = Math;
 const tau = PI * 2;
+export const shellTiming = { hush: 2.24, burst: 2.6, reveal: 3.6 } as const;
 const sat = (t: number) => min(1, max(0, t));
 const ease = (t: number) => 0.5 - 0.5 * cos(PI * sat(t));
 const light = "#fffde4",
@@ -148,7 +149,7 @@ function clues(rig: Rig, pair: Source[], s: number, y: number, p: number) {
       const d = i ? 1 : -1;
       const r = s * (0.011 + 0.002 * j);
       fx.save();
-      fx.globalAlpha = min(1, q * 4);
+      fx.globalAlpha *= min(1, q * 4);
       fx.translate(
         x + d * s * (0.29 + (0.82 + 0.16 * j) * q),
         y - s * (0.1 + q * (1.47 - 0.62 * j)),
@@ -233,7 +234,9 @@ function corona(
   bg.save();
   bg.translate(x, y);
   bg.rotate(0.25 * p);
-  bg.globalAlpha = star >= 4 ? 0.52 : 0.3;
+  // Bake opacity into the stops. A gradient with a separate alpha multiplier
+  // can compile a new GPU pipeline on the very first burst.
+  const opacity = star >= 4 ? "85" : "4d";
   for (let i = 0; i < count; i++) {
     const length = s * (i % 2 ? 2.57 : 4.28);
     bg.rotate(tau / count);
@@ -243,7 +246,7 @@ function corona(
     bg.lineTo(length * 0.058, length);
     const color = i % 2 ? light : star === 5 ? spectrum[(i / 2) % 6] : tint;
     const ray = bg.createLinearGradient(0, s, 0, length);
-    ray.addColorStop(0, color);
+    ray.addColorStop(0, color + opacity);
     ray.addColorStop(1, color + "00");
     bg.fillStyle = ray;
     bg.fill();
@@ -316,11 +319,13 @@ function beam(
   bottom: number,
   t: number,
   tint: string,
+  intensity: number,
 ) {
   const { bg, x, spark } = rig;
   const height = bottom - top;
   const rising = bg.createLinearGradient(0, bottom, 0, top);
-  rising.addColorStop(0, tint + "bc");
+  const alpha = Math.round(64 + 124 * intensity).toString(16);
+  rising.addColorStop(0, tint + alpha);
   rising.addColorStop(1, tint + "00");
   bg.save();
   bg.fillStyle = rising;
@@ -331,7 +336,7 @@ function beam(
   bg.lineTo(x + s * 0.96, bottom);
   bg.closePath();
   bg.fill();
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 4 + 12 * intensity; i++) {
     const p = (i * 0.618 + t * 0.97) % 1;
     const a = x + s * (0.96 - 0.38 * p) * cos(t * 2.4 + i * 3.42 + p);
     const b = bottom - p * height;
@@ -389,7 +394,7 @@ export function incubator(rig: Rig) {
     pair: Source[] = [];
   // The controls collapse as fusion starts on mobile. Keep the last egg
   // transform in screen space so the first animated frame still lines up.
-  const start = { w: 0, t: 0, y: 0, ey: 0, yaw: 0, r: 0 };
+  const start = { w: 0, y: 0, ey: 0, yaw: 0, r: 0 };
   return function machine(age: number, yaw: number, id = "", star = 1) {
     const {
       w,
@@ -416,14 +421,11 @@ export function incubator(rig: Rig) {
       pair = id ? parts(id) : [];
       previous = id;
     }
-    // Freeze the whole chamber, including the egg's shader clock, before it pops.
-    const t = idle
-      ? rig.t
-      : reduced
-        ? 1.34
-        : min(age, 2.24) + max(0, age - 2.6);
-    const burst = age - 2.6;
-    const spin = inherit ? start.t + t : t;
+    // Audio falls quiet before impact. Keep the chamber on its own clock
+    // even if we're still preparing a model on a slow device.
+    const t = idle ? rig.t : reduced ? 1.34 : age;
+    const burst = age - shellTiming.burst;
+    const spin = rig.t;
     const platform = y + (start.y - y) * begin;
     const hover = y - s * (1.766 + 0.081 * sin(t * 2.27));
     const target = min(
@@ -438,9 +440,18 @@ export function incubator(rig: Rig) {
       bg.fillStyle = "#14163e";
       bg.fillRect(0, 0, w, h);
       bg.restore();
-      if (age > 0.1)
-        beam(rig, s, ey, platform - s * 0.32, t, t < 1.36 ? aqua : tint);
     }
+    // A faint idle beam lets the browser prepare its gradient before the
+    // first hatch and keeps the light continuous as the controls collapse.
+    beam(
+      rig,
+      s,
+      ey,
+      platform - s * 0.32,
+      spin,
+      idle || t < 1.36 ? aqua : tint,
+      ease(age / 0.38),
+    );
     shadow(x, y, s * (1.74 - 0.34 * begin));
     gl.draw("pod", x, platform - s * 1.17, s, spin, spin * 0.216, 0.267);
     glow(bg, x, ey, s * 1.95, "#c2ffff");
@@ -468,7 +479,6 @@ export function incubator(rig: Rig) {
       stars(x, ey, s * 1.4, 15, "#fff1ac");
     }
     if (idle) {
-      start.t = t;
       start.w = w;
       start.y = y;
       start.ey = ey;
@@ -490,22 +500,48 @@ export function incubator(rig: Rig) {
       const q = reduced ? 0 : ease((t - 0.6) / 1.08);
       const tx =
         x + s * 0.045 * q * (1 - ease((t - 2.08) / 0.16)) * sin(t * 64);
-      const r = s * (1 + pulse + 0.086 * q);
+      // Draw the cracks and the shell inward together, then spring apart.
+      const charge = reduced
+        ? 0
+        : sat(
+            (age - shellTiming.hush) / (shellTiming.burst - shellTiming.hush),
+          );
+      const squeeze = sin(PI * charge);
+      const ty = ey - s * 0.115 * squeeze;
+      const r =
+        s * (1 + pulse + 0.086 * q - 0.09 * squeeze + 0.074 * charge ** 3);
       const p = ease((age - 1.68) / 0.56);
       const angle = inherit
         ? start.yaw - tau * Math.round(start.yaw / tau)
         : yaw;
-      gl.draw("egg", tx, ey, r, spin, angle * (1 - q) + tau * q, 0.084);
+      gl.draw("egg", tx, ty, r, spin, angle * (1 - q) + tau * q, 0.084);
       if (pair.length && age <= 0.6)
         ingredients(rig, pair, s, ey, reduced ? 0.12 : age);
       if (p > 0) {
-        glow(bg, x, ey, s * 1.94, tint);
-        cracks(rig, tx, ey, r, p, tint);
-        if (pair.length) clues(rig, pair, s, ey, reduced ? 1 : p);
+        glow(bg, x, ty, s * (1.94 + 0.58 * charge), tint);
+        cracks(rig, tx, ty, r, p, tint);
+        if (pair.length && charge < 1) {
+          fx.save();
+          fx.globalAlpha = 1 - charge;
+          clues(rig, pair, s * (1 - 0.44 * charge), ty, reduced ? 1 : p);
+          fx.restore();
+        }
+        if (charge > 0) {
+          oval(
+            fx,
+            x,
+            ty,
+            s * (1.8 - charge * 1.7),
+            1,
+            light,
+            s * 0.04 * squeeze,
+          );
+          flash(0.37 * charge ** 4);
+        }
         if (star >= 4)
           for (let i = 0; i < 12; i++) {
-            const a = (tau * i) / 12 + p * 0.7;
-            const rad = s * (1.77 + 0.14 * cos(a * 2));
+            const a = (tau * i) / 12 + p * 0.7 + charge;
+            const rad = s * (1.77 + 0.14 * cos(a * 2) - 0.41 * squeeze);
             oval(
               bg,
               x,
@@ -522,38 +558,36 @@ export function incubator(rig: Rig) {
       return;
     }
     const progress = reduced ? 1 : sat(burst / 0.7);
-    corona(rig, x, ey, s, star, progress);
-    if (progress < 0.69)
-      gl.draw(
-        "egg",
-        x,
-        ey,
-        s * 1.08 * (1 - progress),
-        t,
-        0,
-        0.084,
-        progress / 0.69,
-      );
+    corona(rig, x, ey, s, star, reduced ? 1 : burst);
+    const split = progress / 0.69;
+    if (split < 1)
+      gl.draw("egg", x, ey, s * 1.16 * (1 - split), spin, 0, 0.084, split);
     if (progress < 1) shatter(rig, x, ey, s, progress, star);
-    if (id && (burst > 0.12 || reduced)) {
+    let silhouette;
+    if (id && (burst > 0.06 || reduced)) {
       const [yaw, pitch] = pose(id);
-      const q = reduced ? 1 : ease((burst - 0.12) / 0.39);
-      const r = min(w / 3.89, h / 4.57) * (0.46 + 0.425 * q);
+      const q = reduced ? 1 : ease((burst - 0.06) / 0.5);
+      const lift = reduced ? 1 : ease((burst - 0.12) / 0.88);
+      const r = min(w / 3.89, h / 4.57) * (0.8 * q + 0.08 * lift);
+      const cy = ey - (0.029 + 0.25 * lift) * s;
+      silhouette = { id, width: w, y: cy, size: r };
       gl.draw(
-        "shade:" + id,
+        id,
         x,
-        ey - 0.029 * s,
+        cy,
         r,
-        t,
-        yaw + 0.22,
+        rig.t,
+        yaw + 0.22 + 0.19 * (1 - lift),
         pitch,
         0,
         0,
         star,
+        false,
         true,
       );
     }
     stars(x, ey, s * 1.72, star >= 4 ? 46 : 21, star === 4 ? gold : light);
     flash(0.84 * (1 - sat(burst / 0.29)) + 0.78 * ease((burst - 0.86) / 0.14));
+    return silhouette;
   };
 }

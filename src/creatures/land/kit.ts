@@ -95,10 +95,11 @@ export class Kit extends Form {
       }
     } else if (steps === 7 && this.draft) steps = 6;
     this.output.group = this.group;
+    const project = this.project;
     this.output.surface(
       steps,
       rings,
-      (u, v) => this.project(fn(u, v)),
+      (u, v) => project(fn(u, v)),
       col,
       finish,
       flip,

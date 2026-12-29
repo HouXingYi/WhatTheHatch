@@ -1,5 +1,5 @@
 import { renderer } from "../p2/renderer";
-import { giant as isBoss, pose } from "../creatures";
+import { giant as isBoss, pose, creatureMesh } from "../creatures";
 import { sceneGeometry, sceneVertex } from "./equipment";
 import { incubator, celebrate } from "./fusion";
 import { accident } from "./accident";
@@ -32,11 +32,12 @@ function makeStage() {
     x = w / 2;
     y = h * 0.734;
     const d = min(max(devicePixelRatio, 1.5), 2, 1750 / max(w, h));
+    const width = Math.round(w * d),
+      height = Math.round(h * d);
+    // Even writing the same dimension resets a canvas's backing store.
     for (const c of [world, bg.canvas, fx.canvas]) {
-      if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) {
-        c.width = Math.round(w * d);
-        c.height = Math.round(h * d);
-      }
+      if (c.width !== width) c.width = width;
+      if (c.height !== height) c.height = height;
     }
     for (const c of [bg, fx]) {
       c.setTransform(d, 0, 0, d, 0, 0);
@@ -163,7 +164,11 @@ export type Rig = ReturnType<typeof makeStage>;
 export function stage() {
   const rig = makeStage();
   const { clear, gl, bg, fx, oval, glow, spark, stars, shadow, flash } = rig;
-  const machine = incubator(rig);
+  const incubate = incubator(rig);
+  let silhouette: ReturnType<typeof incubate>;
+  function machine(...args: Parameters<typeof incubate>) {
+    silhouette = incubate(...args);
+  }
   const intro = (age: number) => accident(rig, age);
   const { lab, places } = residents(rig);
   const focus = { x: 0, y: 0, r: 0 };
@@ -338,13 +343,25 @@ export function stage() {
       : mode === "entry" || hatch
         ? sin(Math.PI * sat((age - (hatch ? 0.22 : 0.53)) / 1.25)) ** 2
         : active * 0.771;
-    const size =
+    // The result panel changes the canvas height on portrait screens.
+    // Keep the last screen-space pose, then ease into the new framing.
+    if (
+      !hatch ||
+      silhouette?.id !== id ||
+      silhouette.width !== w ||
+      age >= 0.32
+    )
+      silhouette = undefined;
+    const blend = silhouette ? 0.5 + 0.5 * cos((Math.PI * age) / 0.32) : 0;
+    const targetSize =
       s *
       (1 -
         enter ** 2 * (hatch ? 0.12 : 0.86) +
         active * 0.055 +
         portrait * 0.062 +
         (head ? beat * 0.05 : 0));
+    const size =
+      targetSize + ((silhouette?.size ?? targetSize) - targetSize) * blend;
     const foot = paper
       ? h * 0.5 + 2 * s
       : y + (id === "eclipse" ? 0.025 * h : 0.007 * h);
@@ -353,7 +370,7 @@ export function stage() {
     const pan =
       id === "croc-umbrella" || id === "bolt-croc" ? -0.19 * portrait : 0;
     const a = x + (fire ? 0.091 : id === "eclipse" ? -0.15 : pan) * s;
-    const b =
+    const targetY =
       foot +
       s * 0.115 * portrait -
       size * (boss ? 2 : 1.26) -
@@ -364,6 +381,7 @@ export function stage() {
               ? 0.23 + drift * 2
               : 0
             : (0.138 + 0.039 * (serial % 5)) * act + Math.abs(drift)));
+    const b = targetY + ((silhouette?.y ?? targetY) - targetY) * blend;
     Object.assign(focus, { x: a, y: b, r: s * (boss ? 1.76 : 1.1) });
     shadow(x, foot, s * (boss ? 1.97 : 1.24) * (1 - enter * 0.63));
     if (enter && boss) glow(bg, a, b, s * 2.8, fire ? "#ff9f37" : "#fff799");
@@ -418,7 +436,7 @@ export function stage() {
       size,
       t,
       yaw +
-        drift +
+        drift * (1 - blend) +
         arc +
         (side ? 0.53 * beat * sin(age * 12) : 0) +
         enter *
@@ -472,6 +490,20 @@ export function stage() {
   return {
     clear,
     machine,
+    hatchGlow(star: number) {
+      const { x, h, w } = rig;
+      flash(0.78);
+      glow(
+        bg,
+        x,
+        h * 0.41,
+        min(w, h) * 0.52,
+        star >= 4 ? "#ffcd57" : "#6effec",
+      );
+    },
+    prepareHatch(id: string, star: number, budgetMs: number) {
+      return gl.prepare(id, star, () => creatureMesh(id, star), budgetMs);
+    },
     model,
     lab,
     places,

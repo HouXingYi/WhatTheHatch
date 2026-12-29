@@ -41,6 +41,7 @@ attribute vec2 tags;
 uniform vec4 clockPose,frame;
 uniform mediump float outline,powerUp;
 uniform float center,kind;
+uniform bool silhouette;
 varying vec3 N,C,P;
 varying float finish;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -67,7 +68,7 @@ void main(){
  }
  p+=normalize(n)*outline;
  gl_Position=vec4(p.xy*frame.zw+frame.xy,-p.z*.19+outline*.33,1.);
- N=n;C=paint;finish=tags.x;P=position;
+ N=n;C=silhouette?vec3(.08,.061,.195):paint;finish=silhouette?1.:tags.x;P=position;
 }
 `;
 export const vertex = animateVertex(baseMotion);

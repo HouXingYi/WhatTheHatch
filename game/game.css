@@ -23,6 +23,11 @@ body {
   overscroll-behavior: none;
 }
 main {
+  /* A host can add siblings to body. Size the game against the viewport
+     independently of any implicit grid rows those siblings create. */
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(96%, 1380px);
   height: min(94%, 890px);
   display: grid;

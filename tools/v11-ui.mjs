@@ -77,13 +77,60 @@ async function page(exhibit = false, reduce = false) {
   };
   return { p, button, tap, snap };
 }
+// Host pages can insert ordinary siblings around the game after startup.
+// Even an empty sibling used to claim an implicit grid row on Android.
+async function checkViewport(p, combat = false) {
+  const bounds = await p.evaluate((combat) => {
+    const box = (selector) =>
+      document.querySelector(selector).getBoundingClientRect();
+    const root = box(combat ? "#arena" : "body > main");
+    const view = window.visualViewport;
+    return {
+      width: view?.width ?? innerWidth,
+      height: view?.height ?? innerHeight,
+      x: root.left,
+      y: root.top,
+      right: root.right,
+      bottom: root.bottom,
+      panel: combat ? root.bottom : box("#controls").bottom,
+    };
+  }, combat);
+  const { width, height, x, y, right, bottom, panel } = bounds;
+  assert(
+    Math.max(
+      Math.abs(x),
+      Math.abs(y),
+      Math.abs(width - right),
+      Math.abs(height - bottom),
+      Math.abs(height - panel),
+    ) <= 1,
+    JSON.stringify(bounds),
+  );
+}
 try {
   const { p, button, tap, snap } = await page();
+  await button("startIntro").waitFor();
+  await p.setViewportSize({ width: 381, height: 705 });
+  await checkViewport(p);
+  await p.evaluate(() => document.body.append(document.createElement("div")));
+  await checkViewport(p);
+  await snap("android-intro");
+  await p.evaluate(() => document.body.prepend(document.createElement("div")));
+  for (const [width, height] of [
+    [381, 772],
+    [705, 381],
+    [381, 705],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await checkViewport(p);
+  }
   await tap("startIntro");
   await snap("warning", 1680);
   await snap("accident", 1090);
   await snap("eggs", 1920);
   await button("hatch").waitFor();
+  await checkViewport(p);
   await p.waitForFunction(
     () => window.durations.length === 6 && window.level() > 0.002,
   );
@@ -94,6 +141,7 @@ try {
   assert(results.muted < 0.0001);
   await tap("mute");
   await tap("settings");
+  assert.match(await p.locator("article").innerText(), /V1\.1\.1/);
   const range = p.locator("[data-level=score]");
   await range.press("Home");
   await range.press("ArrowRight");
@@ -102,11 +150,44 @@ try {
   assert.equal(await range.inputValue(), "99");
   await snap("mixer");
   await tap("close");
+  // Record uploads after the pod and egg are already on screen. At a cold
+  // reveal the silhouette and its full-colour model must use one buffer pair.
+  await p.evaluate(() => {
+    const gl = document.querySelector("#world").getContext("webgl");
+    const upload = gl.bufferData.bind(gl);
+    window.meshUploads = [];
+    gl.bufferData = (...args) => {
+      window.meshUploads.push({
+        target: args[0] === gl.ARRAY_BUFFER ? "vertices" : "indices",
+        page: document.querySelector("main").classList[0],
+        frame: document.timeline.currentTime,
+      });
+      return upload(...args);
+    };
+    const uniform = gl.uniform1i.bind(gl);
+    gl.uniform1i = (location, value) => {
+      if (value && window.firstSilhouette == null)
+        window.firstSilhouette = document.timeline.currentTime;
+      return uniform(location, value);
+    };
+  });
   await tap("hatch");
   await snap("charge", 478);
+  await checkViewport(p);
   await snap("cracks", 1240);
   await snap("broken", 853);
   await button("next").waitFor();
+  await checkViewport(p);
+  await p.locator("#hint b").waitFor();
+  const { uploads, first } = await p.evaluate(() => ({
+    uploads: window.meshUploads,
+    first: window.firstSilhouette,
+  }));
+  assert.deepEqual(
+    uploads.map((u) => u.target),
+    ["vertices", "indices"],
+  );
+  assert(uploads.every((u) => u.page === "shell" && u.frame < first));
   await tap("journal");
   await snap("journal");
   assert.match(await p.locator(".story").innerText(), /翻盖鳄/);
@@ -134,7 +215,9 @@ try {
   await tap("repairs");
   await snap("repairs");
   await tap("close");
+  await p.evaluate(() => document.body.append(document.createElement("div")));
   await p.setViewportSize({ width: 320, height: 568 });
+  await checkViewport(p);
   await snap("small");
   const rect = await button("map").boundingBox();
   assert(
@@ -147,6 +230,7 @@ try {
   const mute = p.locator('#matchTop [data-a="mute"]');
   assert.equal(await p.locator("[data-a^=toggle]").count(), 0);
   await p.locator('[data-a="go"]').tap();
+  await checkViewport(p, true);
   await mute.tap();
   await p.waitForTimeout(300);
   assert((await p.evaluate(() => window.level())) < 0.0001);
@@ -203,6 +287,7 @@ try {
   await g.tap("battle");
   await g.p.waitForFunction(() => window.durations.length >= 7);
   await g.p.locator("[data-a=exit]").tap();
+  await checkViewport(g.p);
   await g.tap("area:wild");
   await g.tap("battle");
   await g.p.waitForFunction(() => window.durations.length === 8);

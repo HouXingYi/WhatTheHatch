@@ -34,8 +34,11 @@ export const samples: Record<
     styles: ["晴日红", "青柠水玉", "桃花蜜", "银河夜雨", "星海华盖"],
   },
 };
-export function bake(id: string, star: number, low = false) {
+export function sampleMesh(id: string, star: number, low = false) {
   const m = new Mesh(low);
   samples[id].sculpt(m, star);
-  return m.finish();
+  return m;
+}
+export function bake(id: string, star: number, low = false) {
+  return sampleMesh(id, star, low).finish();
 }

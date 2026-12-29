@@ -48,6 +48,10 @@ button,
 .row > * {
   flex-shrink: 0;
 }
+.reveal #hint b {
+  backdrop-filter: none;
+  background: #09283dd9;
+}
 #controls {
   justify-content: center;
   gap: 19px;
@@ -705,6 +709,7 @@ main:not(.reduced) .ribbon {
   main {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     grid-template-columns: 100%;
     grid-template-rows: minmax(0, 1fr) auto;
     border-radius: 0;
@@ -941,6 +946,7 @@ main:not(.reduced) .ribbon {
     left: 10px;
     right: 10px;
   }
+  main,
   canvas,
   aside,
   #arena,

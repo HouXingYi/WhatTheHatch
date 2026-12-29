@@ -129,16 +129,5 @@ export function sceneGeometry(id: string, star = 1, low = false) {
     prop(g);
     return g.finish();
   }
-  if (!id.startsWith("shade:")) return geometry(id, star, low);
-  // Reuse the species mesh and rig so the silhouette has the exact profile
-  // and star accessories that will emerge. Replace only paint and finish.
-  const model = geometry(id.slice(6), star, true);
-  const v = model.vertices;
-  for (let i = 0; i < v.length; i += 11) {
-    v[i + 6] = 0.08;
-    v[i + 7] = 0.061;
-    v[i + 8] = 0.195;
-    v[i + 9] = 1;
-  }
-  return model;
+  return geometry(id, star, low);
 }

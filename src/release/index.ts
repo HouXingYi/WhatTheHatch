@@ -15,6 +15,7 @@ import {
   type Source,
 } from "./catalog";
 import { stage, el } from "./scene";
+import { shellTiming } from "./fusion";
 import { orbit } from "./gestures";
 import { intro, honors } from "./island";
 import { mixer, silent, toggle } from "./mixer";
@@ -54,6 +55,7 @@ import {
 const modal = el("aside"),
   world = el<HTMLCanvasElement>("#world"),
   main = el("main"),
+  hintBar = el("#hint"),
   arena = el("#arena");
 function message(err: unknown) {
   return escapeText(err instanceof Error ? err.message : String(err));
@@ -305,7 +307,10 @@ async function boot() {
           : v.page === "map" && v.arena !== "wild" && available(s, v.arena)
             ? card(v.arena).name
             : "";
-    el("#hint").innerHTML = hint ? "<b>" + hint + "</b>" : "";
+    // Let the flash clear before laying out the gesture hint over the model.
+    hintBar.hidden =
+      v.page === "reveal" && age < 0.4 && !s.reduced && !systemReduced.matches;
+    hintBar.innerHTML = hint ? "<b>" + hint + "</b>" : "";
   }
   function act(value: string) {
     mode = value;
@@ -315,7 +320,7 @@ async function boot() {
   function show(page: Page) {
     close();
     if (v.page === "shell" || v.page === "intro")
-      music.endSequence(v.page === "shell" && age >= 3.6);
+      music.endSequence(v.page === "shell" && age >= shellTiming.reveal);
     v.page = page;
     camera.reset(v.id ? pose(v.id) : [0, 0.08]);
     cue = 0;
@@ -751,6 +756,21 @@ async function boot() {
         break;
       case "reveal":
       case "detail":
+        // An immediate skip may precede the first preparation frame. Show
+        // the result controls now and finish sampling under the landing glow.
+        if (
+          v.page === "reveal" &&
+          mode === "hatch" &&
+          age <= dt &&
+          s.pending?.type === "egg" &&
+          !s.reduced &&
+          !systemReduced.matches &&
+          !view.prepareHatch(v.id, s.pending.star, 9)
+        ) {
+          age = 0;
+          view.hatchGlow(s.pending.star);
+          break;
+        }
         view.model(
           v.id,
           v.page === "reveal" && s.pending?.type === "egg"
@@ -772,8 +792,8 @@ async function boot() {
     [0.91, "pulse"],
     [1.36, "pulse"],
     [1.68, "crack"],
-    [2.24, "hush"],
-    [2.6, "burst"],
+    [shellTiming.hush, "hush"],
+    [shellTiming.burst, "burst"],
     [3.07, "glow"],
   ] as const;
   function frame(stamp: number) {
@@ -794,12 +814,23 @@ async function boot() {
         }
       } else if (v.page === "shell" && s.pending?.type === "egg") {
         const { star, old, id } = s.pending;
-        age += dt * (old >= star && star < 4 ? 2 : 1);
+        const fast = old >= star && star < 4;
+        const nextAge = age + dt * (fast ? 2 : 1);
+        // Keep the final wind-up and its audio together, even on slow devices.
+        const budget = nextAge >= shellTiming.hush ? 6 : fast ? 4 : 2.5;
+        const waiting =
+          age <= shellTiming.hush &&
+          nextAge >= 0.08 &&
+          !view.prepareHatch(id, star, budget);
+        age = waiting ? Math.min(nextAge, shellTiming.hush) : nextAge;
         while (cue < shellTimeline.length && age >= shellTimeline[cue][0]) {
           music.shell(shellTimeline[cue++][1], star, id);
         }
-        if (age >= 3.6) result();
-      } else age += dt;
+        if (age >= shellTiming.reveal) result();
+      } else {
+        age += dt;
+        if (hintBar.hidden && age >= 0.4) hintBar.hidden = false;
+      }
       draw(dt);
     }
     requestAnimationFrame(frame);

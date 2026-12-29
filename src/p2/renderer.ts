@@ -1,3 +1,4 @@
+import type { Geometry, Mesh } from "../model/mesh";
 import { bake } from "../model/index";
 import { Form } from "./sculpt";
 import { incubator } from "./egg";
@@ -62,31 +63,62 @@ export function renderer(
     gl.bufferData(type, data, gl.STATIC_DRAW);
     return b;
   };
-  function load(id: string, star: number, low: boolean) {
-    const start = performance.now();
-    const { vertices, indices } = make(id, star, low);
-    const v = upload(gl.ARRAY_BUFFER, vertices),
-      i = upload(gl.ELEMENT_ARRAY_BUFFER, indices);
+  function uploadMesh({ vertices, indices }: Geometry) {
     return {
-      v,
-      i,
-      id,
-      star,
+      v: upload(gl.ARRAY_BUFFER, vertices),
+      i: upload(gl.ELEMENT_ARRAY_BUFFER, indices),
       count: indices.length,
-      bytes: vertices.byteLength + indices.byteLength,
-      ms: performance.now() - start,
     };
   }
 
+  const silhouette = gl.getUniformLocation(program, "silhouette");
   const kind = gl.getUniformLocation(program, "kind");
   const elapsed = gl.getUniformLocation(program, "elapsed"),
     center = gl.getUniformLocation(program, "center");
-  const cache = new Map<string, ReturnType<typeof load>>();
+  const cache = new Map<string, ReturnType<typeof uploadMesh>>();
+  const meshKey = (id: string, star: number, low: boolean) =>
+    `${id}:${star}:${low}`;
   function dispose(key: string) {
     const m = cache.get(key)!;
     gl.deleteBuffer(m.v);
     gl.deleteBuffer(m.i);
     cache.delete(key);
+  }
+  function remember(key: string, geometry: Geometry) {
+    if (cache.size >= 8) dispose(cache.keys().next().value!);
+    const mesh = uploadMesh(geometry);
+    cache.set(key, mesh);
+    return mesh;
+  }
+
+  // A hatch only has one pending model. Drawing it early consumes its
+  // remaining rows, never rebuilding the rows already sampled.
+  let pending: { key: string; rows: ReturnType<Mesh["build"]> } | undefined;
+  function advance(deadline: number) {
+    if (!pending) return;
+    do {
+      const part = pending.rows.next();
+      if (part.done) {
+        const cached = remember(pending.key, part.value);
+        pending = undefined;
+        return cached;
+      }
+    } while (performance.now() < deadline);
+  }
+  function prepare(
+    id: string,
+    star: number,
+    create: () => Mesh,
+    budgetMs: number,
+  ) {
+    const key = meshKey(id, star, false);
+    if (cache.has(key)) return true;
+    const deadline = performance.now() + budgetMs;
+    if (pending?.key !== key) {
+      pending = { key, rows: create().build() };
+      if (performance.now() >= deadline) return false;
+    }
+    return !!advance(deadline);
   }
   function start() {
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -104,13 +136,13 @@ export function renderer(
     skill = 0,
     star = 1,
     low = false,
+    shade = false,
   ) {
-    const key = id + star + low;
-    let m = cache.get(key);
-    if (!m) {
-      if (cache.size >= 8) dispose(cache.keys().next().value!);
-      m = load(id, star, low);
-    }
+    const key = meshKey(id, star, low);
+    const m =
+      cache.get(key) ??
+      (pending?.key === key ? advance(Infinity) : undefined) ??
+      remember(key, make(id, star, low));
     cache.delete(key);
     cache.set(key, m);
     const boss = isGiant(id);
@@ -134,7 +166,8 @@ export function renderer(
     gl.uniform1f(elapsed, t);
     gl.uniform1f(center, boss ? 2 : 1.26);
     gl.uniform1f(powerUp, skill);
-    for (const width of [0, low ? 0.031 : boss ? 0.018 : 0.017]) {
+    gl.uniform1i(silhouette, shade ? 1 : 0);
+    for (const width of shade ? [0] : [0, low ? 0.031 : boss ? 0.018 : 0.017]) {
       gl.uniform1f(outline, width);
       gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
     }
@@ -142,7 +175,9 @@ export function renderer(
   return {
     start,
     draw,
+    prepare,
     clear() {
+      pending = undefined;
       for (const k of cache.keys()) dispose(k);
     },
   };
