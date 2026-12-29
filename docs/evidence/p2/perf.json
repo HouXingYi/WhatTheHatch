@@ -1,0 +1,45 @@
+{
+  "chrome": "159.0.8154.113",
+  "screens": [
+    {
+      "width": 1320,
+      "height": 810,
+      "deviceScaleFactor": 1,
+      "startup": 576.1999999284744,
+      "scenes": [
+        {
+          "id": "caldera",
+          "fps": 60,
+          "p95": 16.800000000000182,
+          "long": 0
+        },
+        {
+          "id": "eclipse",
+          "fps": 60,
+          "p95": 16.80000000000109,
+          "long": 0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "startup": 84.89999997615814,
+      "scenes": [
+        {
+          "id": "caldera",
+          "fps": 60,
+          "p95": 16.800000000000182,
+          "long": 0
+        },
+        {
+          "id": "eclipse",
+          "fps": 60,
+          "p95": 16.799999999999272,
+          "long": 0
+        }
+      ]
+    }
+  ]
+}

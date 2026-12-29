@@ -1,0 +1,183 @@
+{
+  "foes": 782,
+  "draws": 4,
+  "played": 911,
+  "perfect": 2467,
+  "ringOuts": 796,
+  "knockouts": 917,
+  "maxBytes": 9475,
+  "bossAttempts": {
+    "caldera": 21,
+    "tide": 31,
+    "midnight": 27,
+    "eclipse": 50
+  },
+  "campaigns": [
+    {
+      "seed": 673927,
+      "fights": 60,
+      "victories": 36,
+      "counts": {
+        "caldera": 3,
+        "tide": 1,
+        "midnight": 1,
+        "eclipse": 1
+      }
+    },
+    {
+      "seed": 674454,
+      "fights": 53,
+      "victories": 39,
+      "counts": {
+        "caldera": 1,
+        "tide": 1,
+        "midnight": 1,
+        "eclipse": 3
+      }
+    },
+    {
+      "seed": 674981,
+      "fights": 62,
+      "victories": 36,
+      "counts": {
+        "caldera": 1,
+        "tide": 1,
+        "midnight": 1,
+        "eclipse": 4
+      }
+    },
+    {
+      "seed": 675508,
+      "fights": 63,
+      "victories": 36,
+      "counts": {
+        "caldera": 1,
+        "tide": 2,
+        "midnight": 3,
+        "eclipse": 2
+      }
+    },
+    {
+      "seed": 676035,
+      "fights": 65,
+      "victories": 35,
+      "counts": {
+        "caldera": 2,
+        "tide": 5,
+        "midnight": 2,
+        "eclipse": 2
+      }
+    },
+    {
+      "seed": 676562,
+      "fights": 63,
+      "victories": 37,
+      "counts": {
+        "caldera": 1,
+        "tide": 1,
+        "midnight": 5,
+        "eclipse": 5
+      }
+    },
+    {
+      "seed": 677089,
+      "fights": 59,
+      "victories": 37,
+      "counts": {
+        "caldera": 1,
+        "tide": 2,
+        "midnight": 2,
+        "eclipse": 1
+      }
+    },
+    {
+      "seed": 677616,
+      "fights": 63,
+      "victories": 37,
+      "counts": {
+        "caldera": 1,
+        "tide": 6,
+        "midnight": 2,
+        "eclipse": 3
+      }
+    },
+    {
+      "seed": 678143,
+      "fights": 59,
+      "victories": 37,
+      "counts": {
+        "caldera": 1,
+        "tide": 2,
+        "midnight": 1,
+        "eclipse": 3
+      }
+    },
+    {
+      "seed": 678670,
+      "fights": 55,
+      "victories": 38,
+      "counts": {
+        "caldera": 1,
+        "tide": 1,
+        "midnight": 1,
+        "eclipse": 2
+      }
+    },
+    {
+      "seed": 679197,
+      "fights": 59,
+      "victories": 37,
+      "counts": {
+        "caldera": 2,
+        "tide": 1,
+        "midnight": 1,
+        "eclipse": 1
+      }
+    },
+    {
+      "seed": 679724,
+      "fights": 61,
+      "victories": 37,
+      "counts": {
+        "caldera": 2,
+        "tide": 3,
+        "midnight": 1,
+        "eclipse": 1
+      }
+    },
+    {
+      "seed": 680251,
+      "fights": 65,
+      "victories": 36,
+      "counts": {
+        "caldera": 1,
+        "tide": 2,
+        "midnight": 3,
+        "eclipse": 5
+      }
+    },
+    {
+      "seed": 680778,
+      "fights": 69,
+      "victories": 38,
+      "counts": {
+        "caldera": 2,
+        "tide": 1,
+        "midnight": 2,
+        "eclipse": 13
+      }
+    },
+    {
+      "seed": 681305,
+      "fights": 55,
+      "victories": 38,
+      "counts": {
+        "caldera": 1,
+        "tide": 2,
+        "midnight": 1,
+        "eclipse": 4
+      }
+    }
+  ],
+  "animalsCast": 78
+}

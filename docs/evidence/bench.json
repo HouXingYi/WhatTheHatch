@@ -1,0 +1,178 @@
+{
+  "chrome": "159.0.8154.113",
+  "modules": {
+    "panda": [
+      2056,
+      1078
+    ],
+    "croc": [
+      2169,
+      1118
+    ],
+    "umbrella": [
+      1674,
+      933
+    ]
+  },
+  "v19": {
+    "defaultReady": [
+      704.8999999761581,
+      452.39999997615814,
+      448.39999997615814
+    ],
+    "reveal": [
+      2473.0999999046326,
+      1852.1000000238419,
+      1852.6000000238419
+    ],
+    "round": {
+      "wall": 20682,
+      "taps": 17,
+      "summary": "胜利！\n融合蛋 +2\n\n融合蛋 × 2　·　蛋壳 0/2\n\n战斗 11.6 秒 · 击倒 1 只 · 出界 2 只",
+      "frameMs": {
+        "n": 600,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 183.5
+      }
+    }
+  },
+  "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "first": {
+    "id": "clock-panda",
+    "triangles": 21888,
+    "bytes": 686036,
+    "ms": 15
+  },
+  "detail": [
+    {
+      "id": "clock-panda",
+      "triangles": 21888,
+      "bytes": 686036,
+      "ms": 12.299999952316284,
+      "star": 1
+    },
+    {
+      "id": "clock-panda",
+      "triangles": 22176,
+      "bytes": 695772,
+      "ms": 10.700000047683716,
+      "star": 2
+    },
+    {
+      "id": "clock-panda",
+      "triangles": 22048,
+      "bytes": 692936,
+      "ms": 10,
+      "star": 3
+    },
+    {
+      "id": "clock-panda",
+      "triangles": 22176,
+      "bytes": 698456,
+      "ms": 9.899999976158142,
+      "star": 4
+    },
+    {
+      "id": "clock-panda",
+      "triangles": 22272,
+      "bytes": 702596,
+      "ms": 10.299999952316284,
+      "star": 5
+    },
+    {
+      "id": "croc-phone",
+      "triangles": 21040,
+      "bytes": 668452,
+      "ms": 11.799999952316284,
+      "star": 1
+    },
+    {
+      "id": "croc-phone",
+      "triangles": 22336,
+      "bytes": 712264,
+      "ms": 11.100000023841858,
+      "star": 2
+    },
+    {
+      "id": "croc-phone",
+      "triangles": 23200,
+      "bytes": 741472,
+      "ms": 11.099999904632568,
+      "star": 3
+    },
+    {
+      "id": "croc-phone",
+      "triangles": 23264,
+      "bytes": 744232,
+      "ms": 13.399999976158142,
+      "star": 4
+    },
+    {
+      "id": "croc-phone",
+      "triangles": 23552,
+      "bytes": 754540,
+      "ms": 11.600000023841858,
+      "star": 5
+    },
+    {
+      "id": "octo-umbrella",
+      "triangles": 33920,
+      "bytes": 1077492,
+      "ms": 20.100000023841858,
+      "star": 1
+    },
+    {
+      "id": "octo-umbrella",
+      "triangles": 34928,
+      "bytes": 1111568,
+      "ms": 16.199999928474426,
+      "star": 2
+    },
+    {
+      "id": "octo-umbrella",
+      "triangles": 36944,
+      "bytes": 1179720,
+      "ms": 19.299999952316284,
+      "star": 3
+    },
+    {
+      "id": "octo-umbrella",
+      "triangles": 37008,
+      "bytes": 1182480,
+      "ms": 18,
+      "star": 4
+    },
+    {
+      "id": "octo-umbrella",
+      "triangles": 37040,
+      "bytes": 1183860,
+      "ms": 16.600000023841858,
+      "star": 5
+    }
+  ],
+  "heapBefore": 2400848,
+  "repeatMs": {
+    "n": 30,
+    "p50": 12.6,
+    "p95": 21.1,
+    "max": 21.6
+  },
+  "heapAfter": 2468180,
+  "review800": {
+    "n": 120,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 17.1,
+    "over50": 0
+  },
+  "probeReady": 38.199999928474426,
+  "six": "57280 面 · 12 次绘制 · 996092 B 缓冲",
+  "six600": {
+    "n": 180,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.9,
+    "over50": 0
+  }
+}

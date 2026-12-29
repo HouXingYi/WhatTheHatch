@@ -1,4 +1,5 @@
 node_modules/
+dist/
 prototype/first-boss/web/
 .env
 .env.*

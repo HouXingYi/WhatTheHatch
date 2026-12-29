@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>孵了个啥 · 容器验证</title>
+    <style>
+      body {
+        padding: 32px 12px;
+        padding-top: calc(32px + env(safe-area-inset-top));
+        background: #e1fbff;
+        color: #263359;
+        text-align: center;
+        font: 15px system-ui;
+        margin: auto;
+        max-width: 460px;
+      }
+      button {
+        min-height: 46px;
+        font: bold 15px system-ui;
+        margin: 4px 1px;
+        padding: 8px 12px;
+        background: white;
+        border: 2px solid #263359;
+        border-radius: 14px;
+        color: inherit;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        touch-action: none;
+        background: radial-gradient(#fff, #bef1ef);
+        border-radius: 25px;
+      }
+      h1 {
+        font-size: 19px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>孵了个啥 · P0 容器验证</h1>
+    <p>拖动转面，轻点触发动作。六只为绘制压测。</p>
+    <canvas id="canvas" width="600" height="600"></canvas>
+    <p id="status">准备图形中，若无响应请重试</p>
+    <button id="model0">赖五分</button><button id="model1">翻盖鳄</button
+    ><button id="model2">晴雨伞</button><button id="six">六只</button
+    ><br /><button id="action">动作</button><button id="sound">试听短音</button>
+    <p id="sdk">检查宿主接口</p>
+    <p id="store">未验证容器存储</p>
+    <script src="./app.js"></script>
+  </body>
+</html>
