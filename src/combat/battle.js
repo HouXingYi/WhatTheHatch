@@ -15,6 +15,7 @@ import { gradeNames, tiers, rankFor, timing } from "./timing";
 import { icon } from "../release/icons";
 import { thumbnail } from "../creatures";
 import { fitStage } from "./sizing";
+import { miniTool, pixelBudget } from "../release/pixels";
 
 const catalog = {};
 for (const c of all)
@@ -147,13 +148,25 @@ function attach(host, hooks) {
       options: { zoom: !reduced, slow: !reduced, focus: true, reduced },
     });
   }
+  const budget = pixelBudget();
+  function resizeStage() {
+    fitStage(root);
+    if (!miniTool) return;
+    const side = field.clientWidth;
+    if (!side) return;
+    const size = Math.min(1120, Math.round(side * budget.scale(side, side)));
+    for (const layer of [field, $("fx")]) {
+      if (layer.width !== size) layer.width = size;
+      if (layer.height !== size) layer.height = size;
+    }
+  }
   function prepare() {
     R.prepare(
       w.pets.map((p) => p.form),
       stars,
     );
     show.prepare(practiceId ? [team[0]] : w.boss ? w.pets : team, stars);
-    fitStage(root);
+    resizeStage();
   }
   function refreshMotion() {
     const next =
@@ -654,6 +667,7 @@ function attach(host, hooks) {
     if (!active || paused || document.hidden) return;
     raf = requestAnimationFrame(frame);
     const dt = prev ? Math.min(0.09, Math.max(0, (now - prev) / 1000)) : 0;
+    if (budget.sample(dt)) resizeStage();
     prev = now;
     clock += dt;
     if (practiceId) {
@@ -827,7 +841,7 @@ function attach(host, hooks) {
     }
   });
   window.addEventListener("resize", () => {
-    if (active) fitStage(root);
+    if (active) resizeStage();
   });
   field.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();

@@ -661,7 +661,32 @@ export const soundLabel = (m: Mixer) =>
   icon(silent(m) ? "off" : "on") + (silent(m) ? "恢复声音" : "一键静音");
 export const volumeLabel = (m: Mixer, k: Channel) =>
   channels[k] + " · " + (m.enabled[k] ? "开" : "关");
-export function settings(s: Save, m: Mixer) {
+function supportLab(pending: boolean) {
+  const coffee =
+    '<svg viewBox="0 0 32 32" aria-hidden="true" class="coffee">' +
+    '<path stroke="#b67953" d="M10 8q3-2 1-5m6 5q3-2 1-5"/>' +
+    '<path stroke="#593627" d="M22 15c10-4 10 9 0 8"/>' +
+    '<path stroke="#593627" fill="#fffbf5" d="M4 14h20l-1 9c-1 8-16 8-18 0z"/>' +
+    '<ellipse fill="#ae6439" stroke="#593627" cx="14" cy="14" rx="10" ry="3"/>' +
+    '<path fill="#ff5967" stroke="none" d="M14 26c-10-6-2-9 0-5 3-4 10-1 0 5"/></svg>';
+  return btn(
+    "reward",
+    '<img src="./art/thumb/clock-panda.webp" alt="">' +
+      coffee +
+      "<span>资助研究所<small>请研究员喝杯咖啡</small></span>" +
+      "<strong>赞赏" +
+      icon("arrow") +
+      "</strong>",
+    "support-lab",
+    pending,
+  );
+}
+export function settings(
+  s: Save,
+  m: Mixer,
+  canReward: boolean,
+  pending: boolean,
+) {
   return (
     head("研究所设置") +
     '<label>研究员署名<input id="nickname" maxlength="16" value="' +
@@ -697,6 +722,7 @@ export function settings(s: Save, m: Mixer) {
       btn("reduce", "减少动态 · " + (s.reduced ? "开" : "关")),
       btn("rewatch", "重看开场"),
     ) +
+    (canReward ? supportLab(pending) : "") +
     "<p>V2.0　·　档案仅保存在当前设备。星级只影响外观。</p>" +
     primary("apply", "保存设置")
   );

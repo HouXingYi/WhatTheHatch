@@ -1,0 +1,94 @@
+/* The native menu floats over the WebView. Reserve its height once for
+   the whole scene, including the 3D camera and the lineup underneath it. */
+:root {
+  --hatch-top: var(--safe-area-inset-top, 0px);
+  --hatch-bottom: var(--safe-area-inset-bottom, 0px);
+  --scene-inset: 0px;
+  --arena-top: calc(var(--hatch-top) + 6px);
+  --arena-bottom: calc(var(--hatch-bottom) + 8px);
+}
+@supports (padding: env(safe-area-inset-top)) {
+  :root {
+    --hatch-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --hatch-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+body > main {
+  top: var(--hatch-top);
+  bottom: var(--hatch-bottom);
+  max-height: calc(100% - var(--hatch-top) - var(--hatch-bottom));
+}
+aside {
+  top: var(--hatch-top);
+  bottom: var(--hatch-bottom);
+  grid-template-rows: minmax(0, 1fr);
+}
+aside article {
+  max-height: 100%;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.support-lab {
+  position: relative;
+  padding: 6px 14px 6px 6px;
+  background: linear-gradient(105deg, #ffedcc, #fff6e8);
+  color: #65391f;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+}
+.support-lab img {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  margin-right: 6px;
+  transform: rotate(-9deg);
+}
+.support-lab .coffee {
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  left: 40px;
+  bottom: 7px;
+}
+.support-lab small {
+  display: block;
+  color: #805236;
+  font-size: 13px;
+  font-weight: 500;
+}
+.support-lab strong {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 14px;
+  color: #924824;
+}
+.support-lab strong svg {
+  width: 18px;
+  margin-left: 4px;
+}
+body {
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input {
+  -webkit-user-select: text;
+}
+@supports not (inset: 0) {
+  header > button + button {
+    margin-left: 5px;
+  }
+  .tiles,
+  .crew,
+  .squad {
+    grid-gap: 6px;
+  }
+  button:focus {
+    outline: 2px solid #1da4dd;
+  }
+}

@@ -1,4 +1,5 @@
 declare module "*.mp3" {
-  const base64: string;
-  export default base64;
+  // MiniTool music is a local path. Sample banks are decoded from Base64.
+  const source: string;
+  export default source;
 }

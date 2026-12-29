@@ -1,0 +1,34 @@
+{
+  "npm": "10.8.2",
+  "sha256": {
+    "icon.png": "f5dc6d416b987415012364c5d5b04e94d72c851f22f770ab116543d84e9e17f3",
+    "cover.png": "9c0dc11c8a873e335aacc471fa506a79f814b684ca6d78f0150a2207c0ff7a70",
+    "WhatTheHatch-minitool.zip": "554c986821a83b59cf68c6522d073accfacd85da0cdbc1a3d4b3a42266007209"
+  },
+  "tag": "xhs/v1.0.0",
+  "appId": "6b3381a68eb436001658c528",
+  "build": "node tools/release.mjs --mini",
+  "node": "20.18.1",
+  "channel": "xhs",
+  "fields": {
+    "appName": "孵了个啥",
+    "slogan": "混搭孵蛋，组队大乱斗",
+    "version": "1.0.0",
+    "md5": "e2502a29df163a67c4f131e87e3929c3",
+    "categories": [
+      "casual_game"
+    ],
+    "authorizations": [],
+    "advancedAbilities": [],
+    "rewardAbility": {
+      "rewardEnabled": true,
+      "rewardMessage": "谢谢你请研究员喝咖啡"
+    },
+    "paySetting": {
+      "payMode": 0
+    }
+  },
+  "submittedAt": "2026-12-29T09:47:22.5493535Z",
+  "coreVersion": "2.0.0",
+  "statusAtSubmission": "审核中"
+}

@@ -1,5 +1,6 @@
 import { exhibition, samples } from "./exhibit";
 declare const EXHIBIT: boolean;
+declare const HOST: boolean;
 import { recipes } from "../content";
 import { pose } from "../creatures";
 import { createCombat } from "../combat";
@@ -116,10 +117,30 @@ async function boot() {
     toggle(mixing);
     changeSound();
   }
+  let rewarding = false;
   function settingsSheet() {
     const offset = modal.querySelector("article")?.scrollTop || 0;
-    dialog(settings(draft!, mixing));
+    dialog(settings(draft!, mixing, !!port.reward, rewarding));
     el("article").scrollTop = offset;
+  }
+  async function supportLab() {
+    const button = () =>
+      modal.querySelector<HTMLButtonElement>("[data-do=reward]");
+    const trigger = button();
+    if (!port.reward || rewarding || !trigger || modal.hidden) return;
+    rewarding = trigger.disabled = true;
+    try {
+      // The bridge reports opening the panel, not payment completion.
+      await port.reward();
+    } catch (err) {
+      const detail = (err as { errMsg?: string } | null)?.errMsg || String(err);
+      if (button() && !modal.hidden && !/cancel|取消/i.test(detail))
+        toast("暂时无法打开赞赏，请稍后再试");
+    } finally {
+      rewarding = false;
+      const current = button();
+      if (current) current.disabled = false;
+    }
   }
   let view: ReturnType<typeof stage>,
     lost = false;
@@ -489,7 +510,7 @@ async function boot() {
     dialog(
       head("奇兽观察档案") +
         '<img class="poster" alt="我的奇兽档案卡">' +
-        (port.browser
+        (!HOST
           ? btn("download", "保存 PNG", "action")
           : port.share
             ? btn("send", "分享图片", "action")
@@ -583,6 +604,9 @@ async function boot() {
       case "settings":
         draft = { ...s };
         settingsSheet();
+        break;
+      case "reward":
+        void supportLab();
         break;
       case "volume": {
         const k = arg as Channel;
@@ -773,6 +797,7 @@ async function boot() {
         share();
         break;
       case "download": {
+        if (HOST) break;
         const a = document.createElement("a");
         a.href = picture;
         a.download = card(item).name + "-观察档案.png";
@@ -856,7 +881,7 @@ async function boot() {
   function draw(dt: number) {
     if (v.page === "squad") return;
     const [yaw, pitch, zoom] = camera.frame(dt);
-    view.clear(time, s.reduced || systemReduced.matches);
+    view.clear(time, s.reduced || systemReduced.matches, dt);
     switch (v.page) {
       case "intro":
         view.intro(age);
@@ -961,18 +986,23 @@ async function boot() {
       }
       draw(dt);
     }
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   }
+  let raf = 0;
   document.addEventListener("visibilitychange", () => {
+    cancelAnimationFrame(raf);
     last = 0;
     if (document.hidden) music.hide();
-    else music.resume();
+    else {
+      music.resume();
+      raf = requestAnimationFrame(frame);
+    }
   });
   if (s.pending) result();
   else if (!s.seq && !s.reduced && !systemReduced.matches) show("intro");
   else if (s.team.length < 3) mix();
   else lab();
-  requestAnimationFrame(frame);
+  if (!document.hidden) raf = requestAnimationFrame(frame);
 }
 document.addEventListener("click", (event) => {
   if ((event.target as HTMLElement).closest("[data-do=reload]"))

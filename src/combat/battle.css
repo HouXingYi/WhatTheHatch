@@ -9,8 +9,9 @@
     #e5faf9 52%,
     #c1eaf4 100%
   );
-  padding: max(10px, env(safe-area-inset-top))
-    max(9px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+  padding: var(--arena-top, max(10px, env(safe-area-inset-top)))
+    max(9px, env(safe-area-inset-right))
+    var(--arena-bottom, max(12px, env(safe-area-inset-bottom)))
     max(9px, env(safe-area-inset-left));
   overflow: hidden;
   font-family: system-ui, "Microsoft YaHei", sans-serif;
@@ -538,8 +539,8 @@
 }
 @media (max-height: 630px) {
   #screen {
-    padding-top: max(5px, env(safe-area-inset-top));
-    padding-bottom: max(7px, env(safe-area-inset-bottom));
+    padding-top: var(--arena-top, max(5px, env(safe-area-inset-top)));
+    padding-bottom: var(--arena-bottom, max(7px, env(safe-area-inset-bottom)));
   }
   #combat {
     gap: 9px;
@@ -951,6 +952,8 @@
 }
 #screen.measured {
   padding: 10px;
+  padding-top: var(--arena-top, 10px);
+  padding-bottom: var(--arena-bottom, 10px);
 }
 .measured #combat .panel {
   grid-template-rows: 74px minmax(0, 1fr) 21px;

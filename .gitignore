@@ -11,3 +11,5 @@ Thumbs.db
 .idea/
 test-results/
 playwright-report/
+/.codex/minitool-*
+/.codex/skills/minitool-zip-builder/
