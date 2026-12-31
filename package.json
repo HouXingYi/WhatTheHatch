@@ -26,11 +26,13 @@
     "combat:legacy": "node tools/combat-qa.mjs --all --skills",
     "play": "node tools/play.mjs",
     "build:web": "node tools/release.mjs web",
+    "build:bilibili": "node tools/release.mjs bilibili",
+    "test:bilibili": "node tools/bilibili-check.mjs",
     "build:xhs": "node tools/release.mjs xhs",
     "build:gallery": "node tools/release.mjs gallery",
     "build:all": "node tools/release.mjs",
     "test:xhs": "node tools/minitool-check.mjs",
-    "test:platforms": "node tools/platform-check.mjs && npm run test:xhs"
+    "test:platforms": "node tools/platform-check.mjs && npm run test:bilibili && npm run test:xhs"
   },
   "version": "2.0.0"
 }

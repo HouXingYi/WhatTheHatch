@@ -36,7 +36,7 @@
 
 ## 接入下一个平台
 
-以下用 `<id>` 表示新渠道的稳定短名。先确认它实际提供的宿主、审核要求和发布方式。当前已实现 Web 与小红书，鉴赏版是内部 Web 构建目标。
+以下用 `<id>` 表示新渠道的稳定短名。先确认它实际提供的宿主、审核要求和发布方式。当前已实现 Web、小红书与 B 站 Toy，鉴赏版是内部 Web 构建目标。
 
 1. **做最小实机验证。** 核对 DOM、Canvas、WebGL、输入、音频恢复、存储、包体、网络、顶部控件和前后台。用同一组模型试孵化、六只同场和一场神兽挑战。若新宿主缺少 DOM 或 WebGL，需要估算视图、输入或渲染入口的移植工作，复用内容与规则，先验证可行性再承诺交付。
 2. **实现最小接口。** 在 `src/platforms/<id>/index.ts` 导出 `platform(): Promise<Platform>`。只实现确实支持的能力。存储不可用时给出恢复途径，拒绝把读取失败解释为新存档。版本不足时隐藏可选入口。参考 [Web 实现](../src/platforms/web/index.ts) 与 [小红书实现](../src/platforms/xhs/index.ts)。新增能力时先扩充可选接口，再在共享界面依据能力显示。
@@ -53,6 +53,7 @@
 | --- | --- |
 | `npm run build:web` | Web，输出 `dist/web/`、`dist/WhatTheHatch-browser.zip` 并更新原有离线入口 `game/app.js` |
 | `npm run build:xhs` | 小红书，输出 `dist/mini/` 和 `dist/WhatTheHatch-minitool.zip`。旧参数 `--mini` 仍可用 |
+| `npm run build:bilibili` | B 站 Toy，输出 `dist/bilibili/` 和 `dist/WhatTheHatch-bilibili-toy.zip`。用 `npm run test:bilibili` 检查 ZIP 子路径、模拟容器、署名检测、读档和战斗 |
 | `npm run build:gallery` | 仅供内部鉴赏和试招的 `dist/gallery/` 与对应 ZIP |
 | `npm run build:all` | 一次构建全部已注册目标。原 `npm run build` 还会构建历史样片和探针 |
 | `npm run test:platforms` | 先运行 `build:all`。检查清单、原包、模块隔离、战斗轨迹和小红书模拟。只测小红书可在对应构建后运行 `npm run test:xhs` |
@@ -63,6 +64,12 @@
 构建产物共用 `dist`，按顺序执行构建。以 ZIP 内清单为准，避免手工压缩可能含旧资源的输出目录。保留已跟踪的 `game/app.js` 以支持直接双击试玩，修改源码后用 Web 构建刷新，禁止直接编辑产物。
 
 `dist/manifests/<id>.json` 记录提交、工作区状态、Node 版本、核心与渠道版本、包体和摘要。相同批次的共享输入摘要应一致。摘要覆盖经构建器解析的共享源码和原始资源，实际运行结果仍需用测试验证。通过自动检查后，还须在目标宿主验证冷启动、触摸、声音、破壳、战斗、低帧率、保存重开和可选平台能力。
+
+## B 站 Toy 预览
+
+在 [Toy 后台](https://www.bilibili.com/toy/publish/) 选择 ZIP。包根为 index.html，使用相对路径。官方 [Toy SDK](https://www.bilibili.com/toy/publish/sdk#safe-area) 异步加载，端内采用容器安全区，浏览器退回 CSS 安全区。进度保存在当前浏览器或 WebView 的本地存储。仅在玩家提交新自定义署名时调用平台检测，失败保留原档。支持原生图片分享时，档案卡可调起分享面板。
+
+上传后用 App 扫码核对首屏、孵化、组队、战斗、署名、声音和重开读档。半屏需单独验收，默认不开启。预览地址和二维码不要放进 Git。点击发布会进入审核，过审自动上线，需另行确认。
 
 ## 从候选到发布与回滚
 

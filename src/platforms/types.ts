@@ -25,6 +25,7 @@ export type StreamMusic = (params: {
 
 export type Platform = {
   port: StoragePort;
+  checkNickname?: (name: string) => Promise<boolean>;
   saveImage?: (image: string, filename: string) => void;
   streamMusic?: StreamMusic;
   share?: (image: string) => Promise<unknown>;

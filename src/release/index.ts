@@ -532,6 +532,43 @@ async function boot() {
       }
     } else mix();
   }
+  async function applySettings(d: Save) {
+    const nickname = d.nickname.trim() || "海岛研究员";
+    if (
+      port.checkNickname &&
+      nickname !== s.nickname &&
+      nickname !== "海岛研究员"
+    ) {
+      const input = el<HTMLInputElement>("#nickname");
+      const button = el<HTMLButtonElement>("[data-do=apply]");
+      input.readOnly = button.disabled = true;
+      button.textContent = "正在检查署名…";
+      let timer = 0;
+      try {
+        const allowed = await Promise.race([
+          port.checkNickname(nickname),
+          new Promise<never>((_, reject) => {
+            timer = window.setTimeout(() => reject(Error("timeout")), 6000);
+          }),
+        ]);
+        // The player may have closed or replaced the sheet in the meantime.
+        if (!input.isConnected || draft !== d) return;
+        if (!allowed) return toast("这个署名暂不可用，请换一个试试");
+      } catch {
+        if (input.isConnected) toast("暂时无法验证署名，请稍后重试或清空署名");
+        return;
+      } finally {
+        clearTimeout(timer);
+        input.readOnly = button.disabled = false;
+        button.textContent = "保存设置";
+      }
+    }
+    save((n) => {
+      n.nickname = nickname;
+      n.audio = { ...mixing.enabled };
+      n.reduced = d.reduced;
+    }, refresh);
+  }
   function action(name: string, arg: string) {
     el("#notice").hidden = true;
     if (draft && modal.querySelector("#nickname"))
@@ -625,15 +662,9 @@ async function boot() {
         draft!.reduced = !draft!.reduced;
         settingsSheet();
         break;
-      case "apply": {
-        const d = draft!;
-        save((n) => {
-          n.nickname = d.nickname.trim() || "海岛研究员";
-          n.audio = { ...mixing.enabled };
-          n.reduced = d.reduced;
-        }, refresh);
+      case "apply":
+        void applySettings(draft!);
         break;
-      }
       case "back":
         back();
         break;

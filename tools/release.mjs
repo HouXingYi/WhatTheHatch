@@ -67,7 +67,8 @@ for (const [id, channel] of selected) {
   for (const path of Object.keys(output.metafile.inputs)) {
     if (path.startsWith("src/platforms/"))
       assert(
-        path.startsWith("src/platforms/" + channel.adapter + "/"),
+        path.startsWith("src/platforms/" + channel.adapter + "/") ||
+          path.startsWith("src/platforms/common/"),
         "Cross-platform dependency: " + path,
       );
   }

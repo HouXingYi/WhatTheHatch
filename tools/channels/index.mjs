@@ -12,6 +12,7 @@ export const channels = {
     version: coreVersion,
     localEntry: "game/app.js",
   },
+  bilibili: async () => (await import("./bilibili.mjs")).bilibili,
   xhs: async () => (await import("./xhs.mjs")).xhs,
   gallery: {
     adapter: "web",
